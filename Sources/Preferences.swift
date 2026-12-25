@@ -275,6 +275,26 @@ struct PreferenceView:View {
                 .overlay(RoundedRectangle(cornerRadius:9).stroke(selected ? Color.jade.opacity(0.65):.clear,lineWidth:1))
         }.buttonStyle(.plain).accessibilityLabel(title+(selected ? "，当前位置":""))
     }
+    var pillOptions:some View {
+        group("") {
+            row("悬浮金额","yensign.circle",35) {
+                Picker("悬浮金额",selection:Binding(get:{data.settings.minuteDisplay == true},
+                                                   set:{data.settings.minuteDisplay=$0})){
+                    Text("每小时").tag(false)
+                    Text("每分钟").tag(true)
+                }.labelsHidden().pickerStyle(.segmented).frame(width:172)
+            }
+            Divider()
+            row("倒计时","timer",35) {
+                Picker("倒计时",selection:Binding(get:{data.settings.countdown},
+                                               set:{data.settings.countdownStyle=$0})){
+                    ForEach(CountdownStyle.allCases,id:\.self){ style in
+                        Text(style.label).tag(style)
+                    }
+                }.labelsHidden().pickerStyle(.segmented).frame(width:288)
+            }
+        }
+    }
     var petPage:some View {
         VStack(alignment:.leading,spacing:8){
             group("") {
@@ -318,6 +338,7 @@ struct PreferenceView:View {
                     Text("\(Int(data.settings.size)) pt").font(.system(size:11.5,design:.rounded)).foregroundStyle(.secondary).monospacedDigit().frame(width:49,alignment:.trailing)
                 }
             }
+            pillOptions
             group(""){
                 toggle("隐藏全部金额","eye.slash",$data.settings.privacy)
                 Divider()

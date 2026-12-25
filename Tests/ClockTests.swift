@@ -138,6 +138,21 @@ import Foundation
         loaded.settings.place=PetPlace(x:0.278,y:0.713)
         let roundtrip=try! JSONDecoder().decode(StateFile.self,from:JSONEncoder().encode(loaded))
         check(roundtrip==loaded && loaded.log==oldFile.log && loaded.settings.salaryCents==old.salaryCents)
+        check(loaded.settings.pillRate=="¥120.00/时" && loaded.settings.countdown == .minutes)
+        var display=loaded.settings
+        display.minuteDisplay=true;display.countdownStyle = .clock
+        check(display.pillRate=="¥2.00/分")
+        let after=try! JSONDecoder().decode(Options.self,from:JSONEncoder().encode(display))
+        check(after==display && after.countdown == .clock)
+        check(CountdownStyle.hours.text(208,second:0)=="3.47时")
+        check(CountdownStyle.hourMinute.text(208,second:0)=="3时28分")
+        check(CountdownStyle.minutes.text(208,second:59)=="208分")
+        check(CountdownStyle.seconds.text(208,second:1)=="12479秒")
+        check(CountdownStyle.clock.text(208,second:1)=="03:27:59")
+        check(CountdownStyle.clock.text(1,second:59)=="00:00:01")
+        check(CountdownStyle.clock.text(0,second:1,elapsed:true)=="00:00:01")
+        display.salaryCents=1234567;display.minuteDisplay=false
+        check(display.pillRate=="¥70.95/时")
         var reactions=Reactions()
         check(reactions.receive(.smack,at:1) == .smack)
         check(reactions.receive(.smack,at:1.3) == .smack)

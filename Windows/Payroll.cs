@@ -14,12 +14,18 @@ namespace WenXinWuKui
         public bool Disabled;
     }
 
+    public enum CountdownStyle { Minutes, Hours, Seconds, HourMinute, Clock }
+
     public class Settings
     {
         public decimal Salary, Days = 21.75m;
         public int Payday = 10, Start = 540, End = 1080, Lunch = 720, Back = 780;
         public bool Break = true, Automatic, Quiet, Privacy, Sound = true, Antics = true, AutoEdge = true;
         public bool Hour = true, Home = true, Pay = true, Extra = true, Welcomed;
+        // 旧配置的默认值为每小时金额和剩余分钟。
+        public bool MinuteDisplay;
+        public CountdownStyle Countdown;
+        public bool Ticks => Countdown==CountdownStyle.Hours || Countdown==CountdownStyle.Seconds || Countdown==CountdownStyle.Clock;
         public int Week = 31, Size = 132, Gap, Edge, Volume = 34;
         public double X = 1, Y = 1;
         public string Screen = "";
@@ -95,6 +101,32 @@ namespace WenXinWuKui
         public static string Money(decimal value, int digits=2) =>
             "¥"+Math.Round(value,digits,MidpointRounding.AwayFromZero).ToString("N"+digits,CultureInfo.InvariantCulture);
         public static string Rate(decimal value) => value<0.0001m ? "<¥0.0001" : Money(value,value<0.01m ? 4:value<0.1m ? 3:2);
+        public static string Duration(CountdownStyle style,int minutes,int second,bool elapsed=false)
+        {
+            int total=Math.Max(0,minutes*60+(elapsed?second:-second));
+            switch(style)
+            {
+                case CountdownStyle.Hours:
+                    return total>0 && total<18 ? "<0.01时" : (total/3600d).ToString("F2",CultureInfo.InvariantCulture)+"时";
+                case CountdownStyle.Seconds:return total+"秒";
+                case CountdownStyle.HourMinute:return minutes/60+"时"+minutes%60+"分";
+                case CountdownStyle.Clock:return String.Format(CultureInfo.InvariantCulture,"{0:00}:{1:00}:{2:00}",total/3600,total/60%60,total%60);
+                default:return minutes+"分";
+            }
+        }
+        public string Pill(Settings s,bool hover,int second)
+        {
+            bool show=hover && s.Salary>0 && !s.Mask;
+            string text;
+            if(!Work)text="今日休息";
+            else if(Elapsed<0)text=(show?"上班":"距上班 ")+Duration(s.Countdown,-Elapsed,second);
+            else if(Remaining>0)text=(show?"剩":"距下班 ")+Duration(s.Countdown,Remaining,second);
+            else if(Armed)text="加班"+Duration(s.Countdown,Extra,second,true);
+            else text="已下班";
+            if(!show)return text;
+            string rate=s.MinuteDisplay?Rate(s.Rate)+"/分":Rate(s.Salary*60/s.Days/s.Minutes)+"/时";
+            return "💰 "+rate+" · "+text;
+        }
         public string Amount(Settings s) => s.Mask ? "••••" : s.Salary==0 ? "待设置" : Money(Earned);
         public Reading(Settings s, DateTime now)
         {

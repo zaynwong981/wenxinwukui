@@ -40,6 +40,7 @@ namespace WenXinWuKui
         System.Drawing.Point anchor;
         System.Drawing.Point down;
         DateTime lastMinute;
+        int lastSecond=-1;
         readonly bool testing;
         static readonly Brush Night=SettingsDialog.Color("#192331"), Mint=SettingsDialog.Color("#70E3C6");
         static readonly string[] antics={"cheer","kick","howl","laugh","cry","invert","catchFish","lift","jackpot","espresso","waddle","hide"};
@@ -237,7 +238,7 @@ namespace WenXinWuKui
             if(dragging){bar.Hide();card.Hide();return;}
             bool hover=pet.IsMouseOver || bar.IsMouseOver;
             bool talk=!String.IsNullOrEmpty(message);
-            string text=hover && s.Salary>0 && !s.Mask ? "💰 "+Reading.Rate(s.Rate)+"/分 · "+r.Short : r.Title;
+            string text=r.Pill(s,hover,testing ? 0 : DateTime.Now.Second);
             if(talk)text=message.Trim();
             if(talk && text.Length>12 && !text.Contains("\n"))
             {
@@ -298,6 +299,11 @@ namespace WenXinWuKui
                 Layout();
             }
             if(hidden){timer.Interval=TimeSpan.FromSeconds(1);return;}
+            if(s.Ticks && bar.IsVisible && String.IsNullOrEmpty(message) && lastSecond!=time.Second)
+            {
+                lastSecond=time.Second;
+                caption.Text=r.Pill(s,pet.IsMouseOver || bar.IsMouseOver,time.Second);
+            }
             if(linger>0 && now>=linger){linger=0;Layout();}
             if(message!=null && now>=expires){message=null;Layout();}
             if(!dragging && !editing && message==null && pending.Count>0)
@@ -350,6 +356,7 @@ namespace WenXinWuKui
             r=new Reading(s,new DateTime(2026,12,25,15,23,0));
             message=null;pose="still";Draw();Layout();
             if(earned.Text!="¥646.00" || !progress.Text.Contains("157"))throw new Exception("计薪界面");
+            caption.Text=r.Pill(s,true,0);
             Preview();
             if(!card.IsVisible || !bar.IsVisible || sprite.Source==null)throw new Exception("窗口缺失");
             foreach(int edge in new[]{-1,0,1})

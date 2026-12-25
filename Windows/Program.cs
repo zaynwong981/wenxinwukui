@@ -55,6 +55,19 @@ namespace WenXinWuKui
                 Check(r.Paid==paid && r.Earned==2*paid,"分钟计薪 "+i);
             }
             Check(At(15,23).Earned==646 && At(15,23).Remaining==157,"15:23");
+            var display=s.Copy();
+            Check(At(14,32).Pill(display,true,0)=="💰 ¥120.00/时 · 剩208分","默认悬浮时薪");
+            display.Countdown=CountdownStyle.Clock;
+            Check(At(14,32).Pill(display,true,1)=="💰 ¥120.00/时 · 剩03:27:59","秒级倒计时");
+            display.MinuteDisplay=true;
+            Check(At(14,32).Pill(display,true,1).Contains("¥2.00/分"),"每分钟悬浮");
+            display.Privacy=true;
+            Check(!At(14,32).Pill(display,true,1).Contains("¥"),"隐藏金额");
+            Check(Reading.Duration(CountdownStyle.Seconds,208,1)=="12479秒","总秒数");
+            Check(Reading.Duration(CountdownStyle.Hours,208,0)=="3.47时","小时");
+            Check(Reading.Duration(CountdownStyle.HourMinute,208,0)=="3时28分","时分");
+            Check(Reading.Duration(CountdownStyle.Clock,1,59)=="00:00:01","最后一秒");
+            Check(Reading.Duration(CountdownStyle.Clock,0,1,true)=="00:00:01","加班开始");
             Check(Notice.Collect(s,At(12),At(11,59)).Count==1,"午休前提醒");
             Check(Notice.Collect(s,At(13),At(12,59)).Count==0,"午休去重");
             s.Toggle(At(17));
@@ -98,6 +111,8 @@ namespace WenXinWuKui
             string path=Path.Combine(dir,"settings.json");
             try
             {
+                display.Save(path);
+                Check(Settings.Load(path).Countdown==CountdownStyle.Clock && Settings.Load(path).MinuteDisplay,"显示偏好");
                 s=new Settings{Salary=20880,Sound=false};
                 s.Save(path);
                 Check(Settings.Load(path).Salary==20880,"设置保存");

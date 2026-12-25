@@ -38,7 +38,7 @@ extension NSScreen {
     var draft:Draft?
     var savedPortrait:NSImage?
     var nextTick:Timer?,nextJoke:Timer?,dismiss:Timer?
-    var barDelay:Timer?
+    var barDelay:Timer?, secondTick:Timer?
     var overBar=false
     var reaction=Reactions()
     var bag=SurpriseBag()
@@ -57,6 +57,7 @@ extension NSScreen {
             s.size=draft.settings.size;s.corner=draft.settings.corner;s.screen=draft.settings.screen
             s.place=draft.settings.place;s.spacing=draft.settings.spacing;s.edgeEnabled=draft.settings.edgeEnabled
             s.customLook=draft.settings.customLook
+            s.minuteDisplay=draft.settings.minuteDisplay;s.countdownStyle=draft.settings.countdownStyle
             s.showInFullScreen=draft.settings.showInFullScreen
             // A new mask takes effect while previewing. Removing it requires Save.
             s.privacy = s.privacy || draft.settings.privacy
@@ -122,7 +123,7 @@ extension NSScreen {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender:NSApplication)->Bool {false}
     func applicationWillTerminate(_ notification:Notification) {
         setup=false
-        nextTick?.invalidate();nextJoke?.invalidate();dismiss?.invalidate();barDelay?.invalidate()
+        nextTick?.invalidate();nextJoke?.invalidate();dismiss?.invalidate();barDelay?.invalidate();secondTick?.invalidate()
         pet.rest();audio.stop()
         NotificationCenter.default.removeObserver(self)
         NSWorkspace.shared.notificationCenter.removeObserver(self)
@@ -177,7 +178,7 @@ extension NSScreen {
     }
     func layout(){
         guard setup else{return}
-        guard active else {windows.forEach{$0.hide()};return}
+        guard active else {secondTick?.invalidate();windows.forEach{$0.hide()};return}
         guard !moving,let display=targetScreen(model.settings) else{return}
         let s=model.settings
         let frames=DockLayout(screen:display.deskArea,corner:s.corner,size:s.size,barSize:model.message.map{CompactNotice($0).size} ?? DockLayout.pillSize,
@@ -187,7 +188,21 @@ extension NSScreen {
         petWindow.show();showBar()
         if model.expanded {card.show()} else {card.hide()}
     }
+    // 秒表只刷新可见的小黑条。计薪、提醒和保存仍由整分钟定时器处理。
+    func syncSeconds() {
+        secondTick?.invalidate();secondTick=nil
+        guard active && !moving && pill.isVisible && model.message==nil && model.settings.countdown.ticks else{return}
+        let date=now
+        let value=clock.calendar.component(.second,from:date)
+        // 跨分钟时由 refresh 一起更新剩余分钟和秒数。
+        if let last=lastTime,clock.calendar.isDate(last,equalTo:date,toGranularity:.minute),model.second != value {
+            model.second=value
+        }
+        let phase=date.timeIntervalSince1970.truncatingRemainder(dividingBy:1)
+        secondTick=after(1.03-phase){[weak self] in self?.syncSeconds()}
+    }
     func showBar(linger:Bool=false) {
+        defer {syncSeconds()}
         barDelay?.invalidate();barDelay=nil
         guard active && !moving else {pill.hide();return}
         if model.settings.place?.side == nil || model.message != nil || model.expanded || model.hovering || overBar {
@@ -251,6 +266,7 @@ extension NSScreen {
         let messages=Reminders.collect(at:date,previous:lastTime,clock:clock,file:&file)
         lastTime=date
         model.report=clock.read(at:date,settings,file.log)
+        model.second=clock.calendar.component(.second,from:date)
         if old != file.log {persist()}
         updateStatus()
         if active && !model.settings.quiet {

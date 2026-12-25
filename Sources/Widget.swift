@@ -10,6 +10,7 @@ enum Command {
 final class WidgetState:ObservableObject {
     @Published var settings:Options
     @Published var report:Reading
+    @Published var second=0
     @Published var hovering=false
     @Published var expanded=false
     @Published var message:Message?=nil
@@ -85,27 +86,31 @@ struct MiniReading {
     let title:String
     let time:String
     let rate:String?
-    init(_ r:Reading,_ s:Options,hover:Bool) {
+    init(_ r:Reading,_ s:Options,hover:Bool,second:Int=0) {
+        let style=s.countdown
         switch r.phase {
         case .working,.lunch:
-            title="距下班 \(r.remaining) 分钟"
-            time=r.phase == .lunch ? "午休中":"剩\(r.remaining)分"
+            let left=style.text(r.remaining,second:second)
+            title="距下班 "+left
+            time="剩"+left
         case .before:
-            title="距上班 \(Formats.duration(-r.elapsed))";time="未上班"
+            let left=style.text(-r.elapsed,second:second)
+            title="距上班 "+left;time="上班"+left
         case .extra:
-            title=r.compact;time="加班\(r.extra)分"
+            let extra=style.text(r.extra,second:second,elapsed:true)
+            title="加班 "+extra;time="加班"+extra
         default:title=r.compact;time=r.compact
         }
-        rate=hover && !s.mask && s.salaryCents != nil ? r.perMinute(s)+"/分":nil
+        rate=hover && !s.mask ? s.pillRate:nil
     }
-    var spoken:String {rate.map{"每分钟工资，\($0)，\(title)"} ?? title}
+    var spoken:String {rate.map{"\($0)，\(title)"} ?? title}
 }
 struct CountdownPill:View {
     @ObservedObject var model:WidgetState
     @ViewValue private var over=false
     var body:some View {
         let s=model.settings,r=model.report
-        let summary=MiniReading(r,s,hover:model.hovering || over)
+        let summary=MiniReading(r,s,hover:model.hovering || over,second:model.second)
         let symbol=s.quiet ? "moon.fill" : (r.phase == .extra ? "flame.fill" : (r.phase == .lunch ? "cup.and.saucer.fill":(r.dayClosed || !r.work ? "checkmark":"clock.fill")))
         let notice=model.message.map(CompactNotice.init)
         let bounds=notice?.size ?? DockLayout.pillSize

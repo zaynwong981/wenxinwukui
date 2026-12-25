@@ -236,7 +236,32 @@ import AVFoundation
         try await scene("Preview/紧凑悬浮",detail:false)
         try shot(pill,".work/qa/compact/hover")
         let summary=MiniReading(model.report,settings,hover:true)
-        check(summary.rate=="¥2.00/分" && summary.time=="剩292分")
+        check(summary.rate=="¥120.00/时" && summary.time=="剩292分")
+        let stored=file
+        openPreferences()
+        guard let form=draft else{throw CocoaError(.fileReadUnknown)}
+        form.page=1;form.settings.minuteDisplay=true;form.settings.countdownStyle = .seconds
+        await settle()
+        check(model.settings.pillRate=="¥2.00/分" && model.settings.countdown == .seconds)
+        form.close();await settle()
+        check(settings==stored.settings && model.settings.countdown == .minutes)
+        file.settings.countdownStyle = .clock
+        applyStyle();refresh();pet.onHover(true)
+        check(secondTick?.isValid==true)
+        let log=file.log
+        instant=instant.addingTimeInterval(17);syncSeconds()
+        check(model.second==17 && file.log==log)
+        check(MiniReading(model.report,settings,hover:true,second:model.second).time=="剩04:51:43")
+        try await scene("Preview/时分秒",detail:false)
+        for style in CountdownStyle.allCases {
+            file.settings.countdownStyle=style
+            applyStyle();await settle()
+            try shot(pill,".work/qa/compact/"+style.rawValue)
+        }
+        instant=instant.addingTimeInterval(43);refresh()
+        check(MiniReading(model.report,settings,hover:true,second:model.second).time=="剩04:51:00")
+        file=stored;setTime(13,8);applyStyle();refresh()
+        check(secondTick==nil)
         check(MiniReading(model.report,settings,hover:false).rate==nil)
         var privateSettings=settings;privateSettings.privacy=true
         check(MiniReading(model.report,privateSettings,hover:true).rate==nil)

@@ -48,6 +48,32 @@ enum Cue: String, Codable, CaseIterable {
         }
     }
 }
+enum CountdownStyle:String,Codable,CaseIterable {
+    case minutes,hours,seconds,hourMinute,clock
+    var label:String {
+        switch self {
+        case .minutes:return "分钟"
+        case .hours:return "小时"
+        case .seconds:return "秒"
+        case .hourMinute:return "时分"
+        case .clock:return "时分秒"
+        }
+    }
+    var ticks:Bool {self == .hours || self == .seconds || self == .clock}
+    func text(_ minutes:Int,second:Int,elapsed:Bool=false)->String {
+        let total=max(0,minutes*60+(elapsed ? second : -second))
+        switch self {
+        case .minutes:return "\(minutes)分"
+        case .hours:
+            if total>0 && total<18 {return "<0.01时"}
+            return String(format:"%.2f时",Double(total)/3600)
+        case .seconds:return "\(total)秒"
+        case .hourMinute:return "\(minutes/60)时\(minutes%60)分"
+        case .clock:return String(format:"%02d:%02d:%02d",total/3600,total/60%60,total%60)
+        }
+    }
+}
+
 struct Options: Codable, Equatable {
     var salaryCents: Int? = nil
     var days100 = 2175
@@ -56,6 +82,14 @@ struct Options: Codable, Equatable {
     var lunchStart = 12*60, lunchEnd = 13*60
     var weekdays: Set<Int> = [1,2,3,4,5]   // ISO weekday, Monday = 1
     var payday = 10
+    // 只影响桌宠旁的小黑条。旧配置没有这两个键时显示时薪和剩余分钟。
+    var minuteDisplay:Bool?=nil
+    var countdownStyle:CountdownStyle?=nil
+    var countdown:CountdownStyle {countdownStyle ?? .minutes}
+    var pillRate:String? {
+        if minuteDisplay==true {return minute.map{Formats.rate($0)+"/分"}}
+        return hourly.map{Formats.rate($0)+"/时"}
+    }
     var corner: Corner = .bottomRight
     var screen: UInt32? = nil
     // Optional stored keys preserve compatibility with preferences from the first build.

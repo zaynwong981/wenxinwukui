@@ -74,6 +74,9 @@ namespace WenXinWuKui
             foreach(var b in boxes) week.Children.Add(b);
             page.Children.Add(week);
             Tab("桌宠与声音");
+            var unit=Row("悬浮金额",new ComboBox{ItemsSource=new[]{"每小时","每分钟"},SelectedIndex=s.MinuteDisplay?1:0,Padding=Space(6,4)});
+            var countdown=Row("倒计时",new ComboBox{ItemsSource=new[]{"分钟","小时","秒","时分","时分秒"},
+                SelectedIndex=(int)s.Countdown,Padding=Space(6,4)});
             var size=Field("大小（80–220）",s.Size.ToString());
             var gap=Field("角落边距（0–44）",s.Gap.ToString());
             var edge=Toggle("拖到左右边缘时半藏",s.AutoEdge);
@@ -100,6 +103,8 @@ namespace WenXinWuKui
                     v.Start=Parse(start); v.End=Parse(end); v.Break=rest.IsChecked==true;
                     v.Lunch=Parse(lunch); v.Back=Parse(back);
                     v.Week=boxes.Select((b,i)=>b.IsChecked==true ? 1<<i:0).Sum();
+                    v.MinuteDisplay=unit.SelectedIndex==1;
+                    v.Countdown=(CountdownStyle)countdown.SelectedIndex;
                     v.Size=int.Parse(size.Text); v.Gap=int.Parse(gap.Text);
                     v.AutoEdge=edge.IsChecked==true;v.Sound=sound.IsChecked==true;v.Volume=(int)volume.Value;
                     v.Privacy=hide.IsChecked==true;v.Quiet=quiet.IsChecked==true;v.Antics=jokes.IsChecked==true;
