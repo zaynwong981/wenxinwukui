@@ -11,7 +11,7 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: 构建桌面程序
@@ -25,9 +25,15 @@ jobs:
           if ($app.ExitCode -ne 0 -or !(Test-Path test-ok.txt)) { throw "测试未通过" }
           Get-Content test-ok.txt
           Get-FileHash out/WenXinWuKui.exe -Algorithm SHA256 | Format-List
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: WenXinWuKui-Windows-x64
           path: out/WenXinWuKui.exe
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-preview
+          path: Windows.png
           if-no-files-found: error
           retention-days: 7

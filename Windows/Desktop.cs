@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Forms = System.Windows.Forms;
 using static WenXinWuKui.SettingsDialog;
@@ -35,11 +36,12 @@ namespace WenXinWuKui
         double began, expires, linger, nextBlink, nextJoke, lastClick=-9, lastRub=-9, lastMove=-9, peak;
         double now => watch.Elapsed.TotalSeconds;
         int taps, direction, turns;
-        bool dragging, expanded, hidden, editing, saveFailed;
+        bool dragging, expanded, hidden, editing, saveFailed, closing;
+        System.Drawing.Point anchor;
         System.Drawing.Point down;
         DateTime lastMinute;
         readonly bool testing;
-        static readonly Brush Night=Color("#192331"), Mint=Color("#70E3C6");
+        static readonly Brush Night=SettingsDialog.Color("#192331"), Mint=SettingsDialog.Color("#70E3C6");
         static readonly string[] antics={"cheer","kick","howl","laugh","cry","invert","catchFish","lift","jackpot","espresso","waddle","hide"};
         readonly Queue<string> bag=new Queue<string>();
 
@@ -81,12 +83,20 @@ namespace WenXinWuKui
             card.Content=new Border{Background=Night,CornerRadius=new CornerRadius(18),Padding=new Thickness(12,6,12,6),Child=body};
             foreach(var win in new[]{pet,bar,card})
             {
+                win.Closing+=(o,e)=>{
+                    if(closing)return;
+                    e.Cancel=true;expanded=false;
+                    if(o!=card)hidden=true;
+                    Layout();
+                };
                 win.MouseEnter+=(o,e)=>{linger=0;Layout();};
                 win.MouseLeave+=(o,e)=>{linger=now+1.15;Layout();};
                 win.MouseRightButtonUp+=(o,e)=>Menu();
                 win.KeyDown+=(o,e)=>{if(e.Key==Key.Escape){expanded=false;Layout();}};
             }
-            pet.MouseLeftButtonDown+=(o,e)=>{down=Forms.Cursor.Position;pet.CaptureMouse();};
+            pet.MouseLeftButtonDown+=(o,e)=>{down=Forms.Cursor.Position;
+                anchor=new System.Drawing.Point(down.X-(int)((pet.Left+pet.Width/2)*scale),down.Y-(int)((pet.Top+pet.Height/2)*scale));
+                pet.CaptureMouse();};
             pet.MouseMove+=Move;
             pet.MouseLeftButtonUp+=(o,e)=>{
                 if(!pet.IsMouseCaptured)return;
@@ -111,7 +121,7 @@ namespace WenXinWuKui
         }
         public void Close()
         {
-            timer.Stop();art.Stop();
+            closing=true;timer.Stop();art.Stop();
             if(tray!=null){tray.Visible=false;tray.Dispose();}
             bar.Close();card.Close();pet.Close();
         }
@@ -192,7 +202,7 @@ namespace WenXinWuKui
                 dragging=true;expanded=false;
                 var screen=Forms.Screen.FromPoint(p);
                 var a=screen.WorkingArea;s.Screen=screen.DeviceName;
-                s.X=Clamp((p.X-a.Left)/(double)a.Width,0,1);s.Y=Clamp((p.Y-a.Top)/(double)a.Height,0,1);
+                s.X=Clamp((p.X-anchor.X-a.Left)/(double)a.Width,0,1);s.Y=Clamp((p.Y-anchor.Y-a.Top)/(double)a.Height,0,1);
                 int edge=!s.AutoEdge?0:p.X-a.Left<18*scale?-1:a.Right-p.X<18*scale?1:0;
                 if(s.Edge!=edge){s.Edge=edge;Draw();}
                 Layout();return;
@@ -235,7 +245,7 @@ namespace WenXinWuKui
                 text=text.Insert(i>=4 && i<=12?i:text.Length/2,"\n");
             }
             caption.Text=text;caption.Foreground=talk?Night:Brushes.White;
-            pill.Background=talk?Color("#FFFCF6"):Night;
+            pill.Background=talk?SettingsDialog.Color("#FFFCF6"):Night;
             bar.Width=talk?Math.Min(168,Math.Max(96,20+text.Split('\n').Max(t=>t.Length)*12)):134;
             bar.Height=text.Contains("\n")?42:24;
             bar.Left=Clamp(pet.Left+pet.Width/2-bar.Width/2,x,x+w-bar.Width);
@@ -311,9 +321,36 @@ namespace WenXinWuKui
             }
             timer.Interval=TimeSpan.FromMilliseconds(pose=="still"?400:56);
         }
+        // 仅在 --test 下把程序自己的控件合成到演示底色，不读取桌面内容。
+        void Preview()
+        {
+            var visual=new DrawingVisual();
+            using(var dc=visual.RenderOpen())
+            {
+                var bg=new LinearGradientBrush(System.Windows.Media.Color.FromRgb(190,218,234),
+                    System.Windows.Media.Color.FromRgb(235,248,240),-35);
+                dc.DrawRectangle(bg,null,new Rect(0,0,514,278));
+                Action<Window,double,double> add=(win,x,y)=>{
+                    win.UpdateLayout();
+                    var view=(FrameworkElement)win.Content;
+                    dc.DrawRectangle(new VisualBrush(view),null,new Rect(x,y,view.ActualWidth,view.ActualHeight));
+                };
+                add(card,34,38);add(pet,344,53);add(bar,343,196);
+            }
+            var bmp=new RenderTargetBitmap(1028,556,192,192,PixelFormats.Pbgra32);
+            bmp.Render(visual);
+            var encoder=new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(bmp));
+            using(var f=File.Create("Windows.png"))encoder.Save(f);
+        }
         public void Smoke()
         {
             Start();Expand();
+            timer.Stop();
+            r=new Reading(s,new DateTime(2026,12,25,15,23,0));
+            message=null;pose="still";Draw();Layout();
+            if(earned.Text!="¥646.00" || !progress.Text.Contains("157"))throw new Exception("计薪界面");
+            Preview();
             if(!card.IsVisible || !bar.IsVisible || sprite.Source==null)throw new Exception("窗口缺失");
             foreach(int edge in new[]{-1,0,1})
             {
