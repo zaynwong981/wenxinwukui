@@ -270,6 +270,7 @@ import AVFoundation
         check(!pill.isVisible && petWindow.frame==normalFrame)
     }
     func checkAudio() throws {
+        check(FaceSheet.shared.frames.count==6,"六种表情")
         check(Set(Pose.allCases.map(\.effect)).count==7,"内置音效数量")
         for pose in Pose.allCases {
             let url=audio.voiceDir.appendingPathComponent(pose.effect+".wav")

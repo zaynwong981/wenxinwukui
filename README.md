@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="Preview/桌宠动作.gif" width="196" alt="戴着工牌的凑企鹅挥翅、飞踢，随后被飞碟接走">
+<img src="Preview/桌宠动作.gif" width="196" alt="高松灯版凑企鹅挥翅、飞踢，随后被飞碟接走">
 
 # 问薪无愧
 
@@ -29,7 +29,7 @@
   <img src="Preview/悬浮与计薪.png" width="600" alt="下午三点二十三分，今日累计 646 元，每分钟 2 元，距下班 157 分钟">
 </p>
 
-今天，我们发布「问薪无愧」，一只住在 Mac 屏幕角落的凑企鹅。它叫凑凑，工牌上没有部门。你给它一个月薪和一张作息表，它就负责把工资一分一分地数给你看。
+今天，我们发布「问薪无愧」，一只住在 Mac 屏幕角落的凑企鹅。它叫凑凑。你给它一个月薪和一张作息表，它就负责把工资一分一分地数给你看。
 
 ## 我们重新定义了「稍等一分钟」
 
@@ -80,7 +80,7 @@
 | 你什么也没做 | 每隔 15 到 20 分钟，随机摸鱼、倒立、喝咖啡，偶尔被飞碟接走。 |
 | 你准备共享屏幕 | 点月亮开启安静模式，金额、声音、自动提醒和随机动作一起收起。也可以从菜单栏暂时隐藏整只企鹅。 |
 
-开源版的工牌企鹅由代码绘制，内置 7 段合成音效。你可以在[桌宠设置](Preview/桌宠设置.png)换上自己的图片，也可以在[声音设置](Preview/声音设置.png)为 12 个场景分别导入录音。
+凑凑换回了高松灯版的六种表情，内置 7 段合成音效。你可以在[桌宠设置](Preview/桌宠设置.png)换上自己的图片，也可以在[声音设置](Preview/声音设置.png)为 12 个场景分别导入录音。
 
 ## 让它入职
 
@@ -110,7 +110,7 @@ open .build/Release/问薪无愧.app
 | --- | --- |
 | 计薪口径、跨天与调休 | [计薪逻辑](Sources/PayClock.swift) · [计薪测试](Tests/ClockTests.swift) |
 | 凑凑的嘴和脾气 | [台词、提醒和连击反应](Sources/Personality.swift) |
-| 脸、工牌和动作 | [企鹅绘制](Sources/Penguin.swift) · [动作](Sources/Mascot.swift) |
+| 表情和动作 | [企鹅绘制](Sources/Penguin.swift) · [动作](Sources/Mascot.swift) |
 | 桌面布局与浮窗 | [位置计算](Sources/DockLayout.swift) · [界面](Sources/Widget.swift) |
 | 重做音效 | 用 Python 3 运行 [音效脚本](Tools/effects.py) |
 
@@ -118,7 +118,9 @@ open .build/Release/问薪无愧.app
 
 </details>
 
-项目采用 [MIT 许可证](LICENSE)。欢迎改代码、提建议，或者[报告一次异常出勤](https://github.com/zaynwong981/wenxinwukui/issues)。提交截图前请遮住工资。
+本项目为非官方同人作品。程序代码采用 [MIT 许可证](LICENSE)。高松灯角色及相关第三方权益归原权利人所有，代码许可不授予角色或其衍生图像的使用权。使用图集、图标、动画或截图前，请自行核对所需授权。
+
+欢迎改代码、提建议，或者[报告一次异常出勤](https://github.com/zaynwong981/wenxinwukui/issues)。提交截图前请遮住工资。
 
 ---
 

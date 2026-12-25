@@ -1,46 +1,36 @@
 import AppKit
+import ImageIO
+
+/// Each facial state is a different hand-directed cel from the reference sheet.
+/// Render the immutable cels at a common center and chin height.
+final class FaceSheet {
+    static let shared=FaceSheet()
+    private(set) var frames=[CGImage]()
+    init() {
+        let location:URL
+        if let folder=Bundle.main.resourceURL,Bundle.main.bundleURL.pathExtension=="app" {
+            location=folder.appendingPathComponent("Artwork/Faces.png")
+        } else {location=URL(fileURLWithPath:"Resources/Artwork/Faces.png")}
+        guard let src=CGImageSourceCreateWithURL(location as CFURL,nil),
+              let atlas=CGImageSourceCreateImageAtIndex(src,0,nil),atlas.width==1536,atlas.height==1024 else{return}
+        let centers=[269,256,242,270,256,244]
+        for i in 0...5 {
+            let box=CGRect(x:i%3*512+centers[i]-224,y:i/3*512+(i<3 ? 35 : 33),width:448,height:448)
+            if let frame=atlas.cropping(to:box) {frames.append(frame)}
+        }
+    }
+    func face(_ i:Int,_ rect:CGRect,_ g:Canvas) {
+        guard i<frames.count else{return}
+        g.layer{
+            g.ctx.interpolationQuality = .high
+            g.ctx.translateBy(x:rect.minX,y:rect.maxY)
+            g.ctx.scaleBy(x:1,y:-1)
+            g.ctx.draw(frames[i],in:CGRect(origin:.zero,size:rect.size))
+        }
+    }
+}
 
 extension Mascot {
-    // 挂着工牌的凤头企鹅。头、眼睛和喙随动作变化，无需外部贴图。
-    func head(_ r:Rig) {
-        let plumage=Stroke(-43,7).c(-44,-26,-23,-38,0,-38)
-            .c(25,-38,45,-22,43,8).c(42,32,24,41,0,41)
-            .c(-26,41,-42,30,-43,7).z()
-        g.blend(plumage,crow,pigment(0x101826),ink,2)
-        g.paint(Stroke(-11,-33).q(-16,-38,-21,-41).q(-9,-43,0,-37)
-            .q(8,-45,17,-41).l(9,-34).z(),crow)
-        let mask=Stroke(0,-6).c(-10,-26,-33,-21,-35,5)
-            .c(-38,29,-18,35,0,35).c(19,35,38,26,35,5)
-            .c(33,-21,11,-26,0,-6).z()
-        g.blend(mask,milk,pigment(0xffeac7))
-        for sign in [-1.0,1.0] {
-            g.at(16*sign,4,0,sign,1) {
-                g.dot(8,10,6,3.5,pigment(0xff826c,0.47+0.45*r.blush))
-                if r.blink>0.4 {
-                    g.line(-6,0,5,0,ink,3.5)
-                } else {
-                    switch r.eye {
-                    case .shut:g.edge(Stroke(5,-6).l(-5,0).l(5,4).p,ink,3.7)
-                    case .happy:g.edge(Stroke(-6,1).q(0,-9,6,1).p,ink,3.6)
-                    case .money:g.star(0,0,8,gold,ink)
-                    case .dizzy:g.line(-4,-5,4,4,ink,3);g.line(-4,4,4,-5,ink,3)
-                    case .sly:
-                        g.dot(sign*r.gaze*3,0,4.6,5,ink)
-                        g.line(-7,-4,6,r.restFace==1 ? -7:-4,ink,3.6)
-                        g.dot(1+sign*r.gaze*3,-1,1.25,1.25,white)
-                    default:
-                        g.dot(0,-1,6.6,8,ink)
-                        g.dot(1,-4,2.4,2.4,white)
-                    }
-                }
-            }
-        }
-        let open=clip(r.mouth)
-        g.blend(Stroke(-10,12).q(0,4,10,12).q(0,25+open*17,-10,12).z(),gold,orange,pigment(0x9b5021),1.5)
-        if open>0.28 {g.dot(0,14+open*3,6,open*6,pigment(0x7f3127))}
-        else {g.line(-7,13,7,13,pigment(0x9b5021),1.5)}
-    }
-
     // A faceted standing penguin. The flippers rotate at the shoulders,
     // the chest is the visible half of several rings, the feet alternate contact.
     func character(_ r:Rig) {
@@ -66,13 +56,23 @@ extension Mascot {
         }
         let cx=120+sin(yaw)*12+r.gaze*2
         let cy=57+r.chin+r.hat*0.58
-        g.at(cx,cy+33,-0.2*yaw) {
-            g.edge(Stroke(-18,-1).l(0,26).l(18,-1).p,pine,3)
-            g.box(-11,21,22,16,3,white,ink,1.4)
-            g.box(-10,22,20,5,1,teal)
-            g.line(-6,32,1,32,pine,2)
+        var index=0
+        if r.blink>0.40 {index=5}
+        else {
+            switch r.eye {
+            case .shut:index=3
+            case .money:index=2
+            case .dizzy,.shocked,.wide:index=4
+            case .happy:index = r.mouth>0.55 ? 2 : 5
+            case .sly:index = (abs(r.gaze)>0.03 || r.restFace==1) ? 1 : 0
+            }
         }
-        g.pivot(cx,cy+34,r.lean) { g.at(cx,cy) { head(r) } }
+        g.pivot(cx,cy+34,r.lean) {
+            g.layer {
+                g.ctx.setShadow(offset:CGSize(width:0,height:-1.3),blur:2.6,color:pigment(0x351f13,0.23).cgColor)
+                FaceSheet.shared.face(index,CGRect(x:cx-44,y:cy-44,width:88,height:88),g)
+            }
+        }
     }
 
     func foot(_ x:Double,_ y:Double,_ side:Double,_ angle:Double,_ scale:Double){

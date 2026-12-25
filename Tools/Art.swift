@@ -120,7 +120,10 @@ enum Render {
 #if !MOTION_PROOF
 @main struct Art {
     static func main(){
-        if CommandLine.arguments.contains("--demo"){Render.sample()}else{Render.make()}
+        precondition(FaceSheet.shared.frames.count==6, "缺少六格角色图集")
+        if CommandLine.arguments.contains("--demo") {Render.sample()}
+        else if CommandLine.arguments.contains("--windows") {Render.windows()}
+        else {Render.make()}
     }
 }
 

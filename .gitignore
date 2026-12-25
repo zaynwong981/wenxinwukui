@@ -3,3 +3,8 @@
 .work/
 *.xcuserstate
 *.xcuserdatad/
+
+Windows/bin/
+Windows/obj/
+.vs/
+*.user
