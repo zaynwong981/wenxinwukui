@@ -51,7 +51,7 @@ namespace WenXinWuKui
             var frame=new CroppedBitmap(sheet,new Int32Rect(i%8*width,i/8*224,width,224));
             frame.Freeze();return frame;
         }
-        // 内置声音由 Tools/effects.py 输出为单声道 16 位 PCM，只调本次播放音量。
+        // 两端共用标准 44 字节 WAV 头的 48 kHz 单声道原声，只在内存里调整播放音量。
         public static byte[] Pcm(string effect,int volume)
         {
             using(var stream=Open(effect+".wav"))
@@ -59,7 +59,12 @@ namespace WenXinWuKui
             {
                 stream.CopyTo(buffer);
                 var data=buffer.ToArray();
-                if(data.Length<=44 || BitConverter.ToInt16(data,34)!=16) throw new InvalidDataException(effect);
+                if(data.Length<=44 || (data.Length&1)!=0 || BitConverter.ToInt32(data,16)!=16 ||
+                   BitConverter.ToInt16(data,20)!=1 || BitConverter.ToInt16(data,22)!=1 ||
+                   BitConverter.ToInt32(data,24)!=48000 || BitConverter.ToInt16(data,34)!=16 ||
+                   System.Text.Encoding.ASCII.GetString(data,36,4)!="data" ||
+                   BitConverter.ToInt32(data,40)!=data.Length-44) throw new InvalidDataException(effect);
+                if(volume==100)return data;
                 for(int i=44;i+1<data.Length;i+=2)
                 {
                     int v=BitConverter.ToInt16(data,i)*volume/100;

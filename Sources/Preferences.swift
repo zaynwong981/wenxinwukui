@@ -76,7 +76,7 @@ struct PreferenceView:View {
     var subtitle:String {
         switch data.page {
         case 1:return "直接拖动，贴边藏身，向内拖出。按住 ⌥ 可微调。"
-        case 2:return "点一下听音效，看它怎么叫、怎么笑、怎么哭。"
+        case 2:return "点一下听原声，看它怎么叫、怎么笑、怎么哭。"
         case 3:return "提醒从桌宠旁边弹出，不会抢走输入焦点。"
         default:return "你上班，我数钱。月薪只保存在本机。"
         }
@@ -390,7 +390,7 @@ struct PreferenceView:View {
                 }
             }
             VStack(alignment:.leading,spacing:7) {
-                let status = data.settings.speech && data.selectedVoiceCount>0 ? "优先播放你导入的录音" : (data.bundledSpeech ? "当前使用内置音效":"当前场景缺少录音")
+                let status = data.settings.speech && data.selectedVoiceCount>0 ? "优先播放你导入的录音" : (data.bundledSpeech ? "当前使用凑企鹅原声":"当前场景缺少录音")
                 HStack(spacing:7){
                     Image(systemName:"waveform.circle.fill")
                     Text(data.note.isEmpty ? status:data.note)

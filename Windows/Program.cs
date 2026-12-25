@@ -75,6 +75,18 @@ namespace WenXinWuKui
             s.Overrides["20261226"]=true;Check(At(40).Work,"调休");
             var art=new Assets();
             Check(art.Poses.Count==18,"动作数");
+            var effects=art.Poses.Values.Select(a=>a[3]).Distinct().ToArray();
+            Check(effects.Length==7,"七段原声");
+            foreach(string effect in effects)
+            {
+                byte[] full=Assets.Pcm(effect,100),half=Assets.Pcm(effect,50),mute=Assets.Pcm(effect,0);
+                Check(full.Take(44).SequenceEqual(half.Take(44)) && full.Length==half.Length,"保留音频头和时长");
+                Check(mute.Skip(44).All(b=>b==0) && full.Skip(44).Any(b=>b!=0),"静音及非空音频");
+                int i=44;
+                while(i<full.Length && BitConverter.ToInt16(half,i)==BitConverter.ToInt16(full,i)/2)i+=2;
+                Check(i==full.Length,"原声音量");
+                using(var sound=new System.Media.SoundPlayer(new MemoryStream(half)))sound.Load();
+            }
             foreach(string key in art.Poses.Keys)
             {
                 Check(Assets.Pcm(art.Poses[key][3],50).Length>44,"音效");

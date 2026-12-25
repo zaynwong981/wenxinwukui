@@ -2,7 +2,7 @@ name: Windows 构建与验收
 on:
   push:
     branches: [main, dual-desktop]
-    paths: ['Windows/**', 'Resources/Voice/**', '.github/workflows/windows.yml']
+    paths: ['Windows/**', 'Resources/Voice/**', 'Tools/check_voice.py', 'Tools/voice-sources.json', '.github/workflows/windows.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,6 +16,8 @@ jobs:
           persist-credentials: false
       - name: 构建桌面程序
         run: dotnet build Windows/WenXinWuKui.csproj -c Release -o out
+      - name: 核对七段内置原声与动作映射
+        run: python -X utf8 Tools/check_voice.py out/WenXinWuKui.exe
       - name: 验证计薪、动作、设置及桌面窗口
         shell: pwsh
         run: |

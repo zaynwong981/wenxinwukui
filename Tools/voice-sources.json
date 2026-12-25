@@ -1,0 +1,51 @@
+[
+  {
+    "file": "howl.wav",
+    "url": "https://www.bilibili.com/video/BV1ZNnZ62Ejf/",
+    "start": 36.155,
+    "end": 40.065,
+    "sha256": "b206922782a32939d252fefd2cdc53dffdea819200ee6000c50ba1f6c41283b0"
+  },
+  {
+    "file": "hit.wav",
+    "url": "https://www.bilibili.com/video/BV1njaf6EE2S/",
+    "start": 7.077,
+    "end": 7.805,
+    "sha256": "0f8f41a3f692c902d473e91a9e7ae7cb187471f934c5ac89504800e6b9b6f55b"
+  },
+  {
+    "file": "laugh.wav",
+    "url": "https://www.bilibili.com/video/BV1njaf6EE2S/",
+    "start": 1.065,
+    "end": 3.11,
+    "sha256": "118832f6bb2930a87fc5ea350e18d132d9d38fd0f308f2abe6624121c01daa74"
+  },
+  {
+    "file": "cry.wav",
+    "url": "https://www.bilibili.com/video/BV1WZuu6oE56/",
+    "start": 6.23,
+    "end": 11.698,
+    "sha256": "431427675604d4950ccbb5a606b9b375811330c1d662165acdd8429a9bf75999"
+  },
+  {
+    "file": "giggle.wav",
+    "url": "https://www.bilibili.com/video/BV1sFPteHEoS/",
+    "start": 1.906,
+    "end": 3.328,
+    "sha256": "a38358c323e6f01a78ff0e88050c5d99260ecfeaa2e526495a69ab07a42f0f47"
+  },
+  {
+    "file": "gaga.wav",
+    "url": "https://www.bilibili.com/video/BV1ZNnZ62Ejf/",
+    "start": 26.19,
+    "end": 27.505,
+    "sha256": "25c82c96c2d78cec34c333f4f8cf62ba447384f6021b53e4408dea6f8a68b68b"
+  },
+  {
+    "file": "yelp.wav",
+    "url": "https://www.bilibili.com/video/BV1njaf6EE2S/",
+    "start": 8.3,
+    "end": 9.547,
+    "sha256": "6338621838c9205155f410b6f6fc53092960cf7f8ff6853123d097a3797c7efb"
+  }
+]

@@ -8,7 +8,7 @@
 
 仅限视觉上。财务部没有参与本次研发。
 
-[下载 macOS 版](https://github.com/zaynwong981/wenxinwukui/releases/latest/download/WenXinWuKui-macOS-arm64.zip)　·　[下载 Windows 版](https://github.com/zaynwong981/wenxinwukui/releases/latest/download/WenXinWuKui-Windows-x64.zip)　·　[安装说明](#让它入职)　·　[查看全部表情](Preview/表情与动作.png)
+[下载 macOS 版](https://github.com/zaynwong981/wenxinwukui/releases/latest/download/WenXinWuKui-macOS-arm64.zip)　·　[下载 Windows 版](https://github.com/zaynwong981/wenxinwukui/releases/latest/download/WenXinWuKui-Windows-x64.zip)　·　[安装说明](#让它入职)　·　[听听原声](Preview/贴边与原声演示.mp4)　·　[查看全部表情](Preview/表情与动作.png)
 
 </div>
 
@@ -91,7 +91,17 @@
 | 你什么也没做 | 每隔 15 到 20 分钟，随机摸鱼、倒立、喝咖啡，偶尔被飞碟接走。 |
 | 你准备共享屏幕 | 右键开启安静模式，金额、声音、自动提醒和随机动作一起收起。也可以暂时隐藏整只企鹅。 |
 
-两端都带有 7 段合成音效。macOS 还可以在[桌宠设置](Preview/桌宠设置.png)换上自己的图片，在[声音设置](Preview/声音设置.png)为 12 个场景分别导入录音。
+## 凑凑发表了简短讲话
+
+> 咕咕嘎嘎！
+
+这是它在两种操作系统上发表的同一份声明。右键点凑凑，选「来个绝活 → 仰天长啸」，就能听到全文。
+
+macOS 和 Windows 内置同一套 7 段凑企鹅原声，离线可用。点一下听「额啊」，摸摸头听「嘻嘻」。连续摸两次触发唐笑，快速连点三下触发唐哭。
+
+[18 秒带声音演示](Preview/贴边与原声演示.mp4) · [声音出处和动作对照表](Tools/语音包.md)
+
+macOS 还可以在[桌宠设置](Preview/桌宠设置.png)换上自己的图片，在[声音设置](Preview/声音设置.png)为 12 个场景分别导入录音。想换回凑企鹅原声，关闭「优先播放我的录音」即可。
 
 ## 让它入职
 
@@ -138,13 +148,13 @@ macOS 使用 Swift、AppKit 和 SwiftUI，Windows 使用 C# 和 WPF。修改动�
 | 表情和动作 | [企鹅绘制](Sources/Penguin.swift) · [动作](Sources/Mascot.swift) |
 | 桌面布局与浮窗 | [位置计算](Sources/DockLayout.swift) · [界面](Sources/Widget.swift) |
 | Windows 版 | [桌宠与交互](Windows/Desktop.cs) · [计薪](Windows/Payroll.cs) · [自动验收](.github/workflows/windows.yml) |
-| 重做音效 | 用 Python 3 运行 [音效脚本](Tools/effects.py) |
+| 核对原声 | [片段清单](Tools/voice-sources.json) · 在仓库根目录运行 `python3 Tools/check_voice.py` |
 
 运行 `bash Tools/test.sh` 测试计薪。在登录桌面的 Mac 上运行 `bash Tools/test-desktop.sh` 检查交互并重绘模拟数据截图。运行 `bash Tools/art.sh --demo` 可重新生成图标和演示动图。
 
 </details>
 
-本项目为非官方同人作品。程序代码采用 [MIT 许可证](LICENSE)。高松灯角色及相关第三方权益归原权利人所有，代码许可不授予角色或其衍生图像的使用权。使用图集、图标、动画或截图前，请自行核对所需授权。
+本项目为非官方同人作品。程序代码采用 [MIT 许可证](LICENSE)。高松灯角色及相关第三方权益归原权利人所有，MIT 许可不涵盖角色、衍生图像和第三方录音。音频来源及片段时间见[原声说明](Tools/语音包.md)。
 
 欢迎改代码、提建议，或者[报告一次异常出勤](https://github.com/zaynwong981/wenxinwukui/issues)。提交截图前请遮住工资。
 
