@@ -1,0 +1,33 @@
+name: Windows 构建与验收
+on:
+  push:
+    branches: [main, dual-desktop]
+    paths: ['Windows/**', 'Resources/Voice/**', '.github/workflows/windows.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: 构建桌面程序
+        run: dotnet build Windows/WenXinWuKui.csproj -c Release -o out
+      - name: 验证计薪、动作、设置及桌面窗口
+        shell: pwsh
+        run: |
+          $app = Start-Process -FilePath "$PWD/out/WenXinWuKui.exe" -ArgumentList "--test" -PassThru -WorkingDirectory "$PWD"
+          if (!$app.WaitForExit(90000)) { $app.Kill(); throw "测试超时" }
+          if (Test-Path test-error.txt) { Get-Content test-error.txt }
+          if ($app.ExitCode -ne 0 -or !(Test-Path test-ok.txt)) { throw "测试未通过" }
+          Get-Content test-ok.txt
+          Get-FileHash out/WenXinWuKui.exe -Algorithm SHA256 | Format-List
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WenXinWuKui-Windows-x64
+          path: out/WenXinWuKui.exe
+          if-no-files-found: error
+          retention-days: 7

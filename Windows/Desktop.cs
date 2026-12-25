@@ -1,0 +1,329 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
+using Forms = System.Windows.Forms;
+using static WenXinWuKui.SettingsDialog;
+
+namespace WenXinWuKui
+{
+    sealed class Desktop
+    {
+        readonly string path;
+        readonly Assets art=new Assets();
+        readonly Random random=new Random();
+        readonly Queue<Notice> pending=new Queue<Notice>();
+        readonly Stopwatch watch=Stopwatch.StartNew();
+        readonly DispatcherTimer timer=new DispatcherTimer();
+        readonly Window pet=Panel(), bar=Panel(), card=Panel();
+        readonly Image sprite=new Image{Stretch=Stretch.Fill};
+        readonly Border pill=new Border{CornerRadius=new CornerRadius(13),Padding=new Thickness(8,3,8,3)};
+        readonly TextBlock caption=Label("",12);
+        readonly TextBlock earned=Label("",30), rate=Label("",13), progress=Label("",13), pay=Label("",13);
+        readonly Button overtime=ButtonFor("今天要加班");
+        readonly Forms.NotifyIcon tray;
+        readonly double scale;
+        Settings s;
+        Reading r;
+        string pose="still", message;
+        double began, expires, linger, nextBlink, nextJoke, lastClick=-9, lastRub=-9, lastMove=-9, peak;
+        double now => watch.Elapsed.TotalSeconds;
+        int taps, direction, turns;
+        bool dragging, expanded, hidden, editing, saveFailed;
+        System.Drawing.Point down;
+        DateTime lastMinute;
+        readonly bool testing;
+        static readonly Brush Night=Color("#192331"), Mint=Color("#70E3C6");
+        static readonly string[] antics={"cheer","kick","howl","laugh","cry","invert","catchFish","lift","jackpot","espresso","waddle","hide"};
+        readonly Queue<string> bag=new Queue<string>();
+
+        static Window Panel()=>new Window{
+            WindowStyle=WindowStyle.None,AllowsTransparency=true,Background=Brushes.Transparent,
+            ResizeMode=ResizeMode.NoResize,Topmost=true,ShowInTaskbar=false,ShowActivated=false,
+            FontFamily=new FontFamily("Microsoft YaHei UI"),UseLayoutRounding=true
+        };
+        static TextBlock Label(string text,double size)=>new TextBlock{
+            Text=text,FontSize=size,Foreground=Brushes.White,FontWeight=FontWeights.SemiBold,
+            VerticalAlignment=VerticalAlignment.Center,TextAlignment=TextAlignment.Center
+        };
+        static Button ButtonFor(string text)=>new Button{
+            Content=text,FontSize=12,Padding=new Thickness(9,5,9,5),Margin=new Thickness(3,0,3,0),
+            Background=Mint,BorderThickness=new Thickness(0),Foreground=Night,Cursor=Cursors.Hand
+        };
+        public Desktop(string file,Settings settings,bool test=false)
+        {
+            path=file;s=settings;testing=test;
+            using(var g=System.Drawing.Graphics.FromHwnd(IntPtr.Zero))scale=g.DpiX/96.0;
+            r=new Reading(s,DateTime.Now);
+            pet.Title="问薪无愧 · 凑凑";pet.Content=sprite;
+            sprite.Cursor=Cursors.Hand;
+            RenderOptions.SetBitmapScalingMode(sprite,BitmapScalingMode.HighQuality);
+            bar.Title="问薪无愧 · 倒计时";bar.Content=pill;
+            pill.Child=new Viewbox{Child=caption,StretchDirection=StretchDirection.DownOnly};
+            bar.Cursor=Cursors.Hand;bar.MouseLeftButtonUp+=(o,e)=>Expand();
+            card.Width=280;card.Height=202;card.Title="问薪无愧 · 详情";
+            var body=new StackPanel{VerticalAlignment=VerticalAlignment.Center};
+            var head=Label("问薪无愧     ·     今日已赚",13);head.Foreground=Mint;
+            body.Children.Add(head);body.Children.Add(new Viewbox{Child=earned,Height=46,StretchDirection=StretchDirection.DownOnly});
+            body.Children.Add(progress);body.Children.Add(new Viewbox{Child=rate,Height=24,StretchDirection=StretchDirection.DownOnly});
+            pay.Foreground=Mint;body.Children.Add(pay);
+            var row=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Center,Margin=new Thickness(0,12,0,0)};
+            var setup=ButtonFor("设置");setup.Click+=(o,e)=>Edit();
+            var close=ButtonFor("收起");close.Click+=(o,e)=>Expand();
+            overtime.Click+=(o,e)=>ToggleOvertime();
+            row.Children.Add(overtime);row.Children.Add(setup);row.Children.Add(close);body.Children.Add(row);
+            card.Content=new Border{Background=Night,CornerRadius=new CornerRadius(18),Padding=new Thickness(12,6,12,6),Child=body};
+            foreach(var win in new[]{pet,bar,card})
+            {
+                win.MouseEnter+=(o,e)=>{linger=0;Layout();};
+                win.MouseLeave+=(o,e)=>{linger=now+1.15;Layout();};
+                win.MouseRightButtonUp+=(o,e)=>Menu();
+                win.KeyDown+=(o,e)=>{if(e.Key==Key.Escape){expanded=false;Layout();}};
+            }
+            pet.MouseLeftButtonDown+=(o,e)=>{down=Forms.Cursor.Position;pet.CaptureMouse();};
+            pet.MouseMove+=Move;
+            pet.MouseLeftButtonUp+=(o,e)=>{
+                if(!pet.IsMouseCaptured)return;
+                bool moved=dragging;pet.ReleaseMouseCapture();dragging=false;
+                if(moved){Save();Draw();Layout();return;}
+                taps=now-lastClick<1.1?taps+1:1;lastClick=now;
+                Act(taps==3?"cry":"smack");if(taps==3)taps=0;
+            };
+            pet.LostMouseCapture+=(o,e)=>{if(dragging){dragging=false;Save();Layout();}};
+            nextBlink=now+5;Plan();
+            if(!test)
+            {
+                tray=new Forms.NotifyIcon{Text="问薪无愧",Icon=System.Drawing.Icon.ExtractAssociatedIcon(
+                    System.Reflection.Assembly.GetExecutingAssembly().Location),Visible=true};
+                tray.MouseClick+=(o,e)=>{if(e.Button==Forms.MouseButtons.Right)Menu();else{hidden=false;Expand();}};
+            }
+            timer.Tick+=(o,e)=>Tick();
+        }
+        public void Start()
+        {
+            Draw();Layout();Tick();timer.Start();
+        }
+        public void Close()
+        {
+            timer.Stop();art.Stop();
+            if(tray!=null){tray.Visible=false;tray.Dispose();}
+            bar.Close();card.Close();pet.Close();
+        }
+        void Save()
+        {
+            try{s.Save(path);saveFailed=false;}
+            catch(Exception ex) when(ex is IOException || ex is UnauthorizedAccessException)
+            {
+                if(!saveFailed)MessageBox.Show("设置没有保存，请检查本地目录的写入权限。","问薪无愧");
+                saveFailed=true;
+            }
+        }
+        void Expand(){expanded=!expanded;Layout();}
+        void ToggleOvertime()
+        {
+            if(!r.Work) s.Overrides[r.Key]=true;
+            else s.Toggle(r);
+            Changed();
+        }
+        void Changed()
+        {
+            message=null;pending.Clear();art.Stop();
+            r=new Reading(s,DateTime.Now);Save();Draw();Layout();
+        }
+        void Edit()
+        {
+            if(editing)return;
+            editing=true;
+            var dialog=new SettingsDialog(s);
+            if(dialog.ShowDialog()==true)
+            {
+                var v=dialog.Value;
+                if(s.Start!=v.Start || s.End!=v.End || s.Week!=v.Week)v.Hours.Clear();
+                s=v;Changed();
+            }
+            editing=false;
+        }
+        void Menu()
+        {
+            if(editing)return;
+            var menu=new ContextMenu{Placement=System.Windows.Controls.Primitives.PlacementMode.MousePoint,FontFamily=pet.FontFamily};
+            Action<ItemsControl,string,Action> add=(parent,title,click)=>{
+                var item=new MenuItem{Header=title};item.Click+=(o,e)=>click();parent.Items.Add(item);
+            };
+            add(menu,hidden?"重新显示桌宠":expanded?"收起详情":"展开详情",()=>{hidden=false;Expand();});
+            add(menu,"设置…",Edit);
+            var loc=new MenuItem{Header="屏幕位置"};menu.Items.Add(loc);
+            for(int i=0;i<4;i++)
+            {
+                int c=i;
+                add(loc,new[]{"左上","右上","左下","右下"}[i],()=>{s.X=c%2;s.Y=c/2;s.Edge=0;Changed();});
+            }
+            add(loc,"左边探头",()=>{s.Edge=-1;Changed();});
+            add(loc,"右边探头",()=>{s.Edge=1;Changed();});
+            add(loc,"从侧边出来",()=>{s.Edge=0;Changed();});
+            var tricks=new MenuItem{Header="来个绝活"};menu.Items.Add(tricks);
+            string[] names={"举翅","飞踢","仰天长啸","唐笑","唐哭","倒立","抓鱼","飞碟","掉金币","喝咖啡","拎包下班","躲纸箱","挨揍","摸头"};
+            int n=0;
+            foreach(string key in antics.Concat(new[]{"smack","snuggle"})) add(tricks,names[n++],()=>Act(key));
+            menu.Items.Add(new Separator());
+            add(menu,(string)overtime.Content,ToggleOvertime);
+            if(r.Work)add(menu,"今天调休",()=>{s.Overrides[r.Key]=false;s.Hours.Remove(r.Key);Changed();});
+            add(menu,s.Privacy?"显示金额":"隐藏金额",()=>{s.Privacy=!s.Privacy;Changed();});
+            add(menu,s.Sound?"静音":"打开声音",()=>{s.Sound=!s.Sound;Changed();});
+            add(menu,s.Quiet?"退出安静模式":"安静模式",()=>{s.Quiet=!s.Quiet;Changed();});
+            if(!hidden)add(menu,"暂时隐藏桌宠",()=>{hidden=true;expanded=false;Changed();});
+            menu.Items.Add(new Separator());
+            add(menu,"退出问薪无愧",()=>{Close();Application.Current.Shutdown();});
+            menu.IsOpen=true;
+        }
+        static double Clamp(double x,double a,double b)=>Math.Max(a,Math.Min(x,b));
+        void Move(object sender,MouseEventArgs e)
+        {
+            var p=Forms.Cursor.Position;
+            if(pet.IsMouseCaptured && e.LeftButton==MouseButtonState.Pressed)
+            {
+                if(!dragging && Math.Abs(p.X-down.X)+Math.Abs(p.Y-down.Y)<5*scale)return;
+                dragging=true;expanded=false;
+                var screen=Forms.Screen.FromPoint(p);
+                var a=screen.WorkingArea;s.Screen=screen.DeviceName;
+                s.X=Clamp((p.X-a.Left)/(double)a.Width,0,1);s.Y=Clamp((p.Y-a.Top)/(double)a.Height,0,1);
+                int edge=!s.AutoEdge?0:p.X-a.Left<18*scale?-1:a.Right-p.X<18*scale?1:0;
+                if(s.Edge!=edge){s.Edge=edge;Draw();}
+                Layout();return;
+            }
+            if(now-lastRub<1.4 || e.GetPosition(pet).Y>pet.Height*.8)return;
+            if(now-lastMove>0.43){turns=direction=0;peak=p.X;}
+            lastMove=now;
+            double dx=p.X-peak;
+            if(Math.Abs(dx)<pet.Width*scale*.09)return;
+            if(direction!=0 && Math.Sign(dx)!=direction)turns++;
+            direction=Math.Sign(dx);peak=p.X;
+            if(turns>=2)
+            {
+                Act(now-lastRub<4.5?"laugh":"snuggle");lastRub=now;turns=0;
+            }
+        }
+        static void Visible(Window w,bool show)
+        {
+            if(show && !w.IsVisible)w.Show();
+            if(!show && w.IsVisible)w.Hide();
+        }
+        void Layout()
+        {
+            if(hidden){pet.Hide();bar.Hide();card.Hide();return;}
+            var a=(Forms.Screen.AllScreens.FirstOrDefault(d=>d.DeviceName==s.Screen)??Forms.Screen.PrimaryScreen).WorkingArea;
+            double x=a.Left/scale,y=a.Top/scale,w=a.Width/scale,h=a.Height/scale;
+            double z=s.Size, gap=s.Gap;
+            pet.Width=s.Edge==0?z:z/2;pet.Height=z;
+            pet.Left=s.Edge<0?x:s.Edge>0?x+w-pet.Width:x+Clamp(s.X*w-z/2,gap,w-z-gap);
+            pet.Top=y+Clamp(s.Y*h-z/2,gap,h-z-gap);
+            Visible(pet,true);
+            if(dragging){bar.Hide();card.Hide();return;}
+            bool hover=pet.IsMouseOver || bar.IsMouseOver;
+            bool talk=!String.IsNullOrEmpty(message);
+            string text=hover && s.Salary>0 && !s.Mask ? "💰 "+Reading.Rate(s.Rate)+"/分 · "+r.Short : r.Title;
+            if(talk)text=message.Trim();
+            if(talk && text.Length>12 && !text.Contains("\n"))
+            {
+                int i=text.IndexOfAny(new[]{'，','。','！','？'},3)+1;
+                text=text.Insert(i>=4 && i<=12?i:text.Length/2,"\n");
+            }
+            caption.Text=text;caption.Foreground=talk?Night:Brushes.White;
+            pill.Background=talk?Color("#FFFCF6"):Night;
+            bar.Width=talk?Math.Min(168,Math.Max(96,20+text.Split('\n').Max(t=>t.Length)*12)):134;
+            bar.Height=text.Contains("\n")?42:24;
+            bar.Left=Clamp(pet.Left+pet.Width/2-bar.Width/2,x,x+w-bar.Width);
+            bar.Top=pet.Top+z+44<=y+h?pet.Top+z:pet.Top-bar.Height;
+            Visible(bar,s.Edge==0 || hover || now<linger || talk || expanded);
+            if(expanded)
+            {
+                card.Left=Clamp(pet.Left<x+w/2?Math.Max(pet.Left+pet.Width,bar.Left+bar.Width)+6:
+                    Math.Min(pet.Left,bar.Left)-card.Width-6,x,x+w-card.Width);
+                card.Top=Clamp(pet.Top+z/2-card.Height/2,y,y+h-card.Height);
+                earned.Text=r.Amount(s);progress.Text=r.Title+"  ·  已计薪 "+r.Paid+" 分";
+                rate.Text=s.Mask?"金额已隐藏":s.Salary==0?"设置月薪后开始计薪":
+                    Reading.Rate(s.Rate)+"/分   ·   实际时薪 "+Reading.Money(r.Actual);
+                pay.Text=(r.PayIn==0?"今天发薪":"距发薪 "+r.PayIn+" 天")+
+                    (!s.Mask && r.Drop>0?"  ·  时薪下降 "+Reading.Money(r.Drop):"");
+            }
+            overtime.Content=!r.Work?"今天上班":r.Armed?(r.Remaining>0?"取消加班":"结束加班"):
+                r.OT.Stop.HasValue?"继续加班":r.Remaining>0?"今天要加班":"从下班起计加班";
+            Visible(card,expanded);
+        }
+        void Draw()
+        {
+            double d=art.Duration(pose);
+            sprite.Source=art.Frame(pose,s.Edge,d<=0?0:(now-began)/d);
+        }
+        void Act(string name,Notice notice=null)
+        {
+            pose=name;began=now;
+            message=notice?.Text??art.Line(name);
+            expires=now+(notice==null?3.6:7);
+            if(!testing && !hidden && s.Sound && !s.Quiet)art.Play(notice?.Sound??art.Poses[name][3],s.Volume);
+            Draw();Layout();timer.Interval=TimeSpan.FromMilliseconds(56);
+        }
+        void Plan(){nextJoke=now+random.Next(900,1201);}
+        void Tick()
+        {
+            var time=DateTime.Now;
+            var minute=time.Date.AddMinutes(time.Hour*60+time.Minute);
+            if(minute!=lastMinute)
+            {
+                var old=lastMinute==default(DateTime)?null:r;
+                lastMinute=minute;r=new Reading(s,time);
+                string cutoff=Settings.Key(time.AddDays(-7));
+                int removed=s.Fired.RemoveAll(k=>String.CompareOrdinal(k,cutoff)<0);
+                foreach(string key in s.Hours.Keys.Where(k=>String.CompareOrdinal(k,cutoff)<0).ToArray()){s.Hours.Remove(key);removed++;}
+                foreach(string key in s.Overrides.Keys.Where(k=>String.CompareOrdinal(k,cutoff)<0).ToArray()){s.Overrides.Remove(key);removed++;}
+                int count=s.Fired.Count;bool first=!s.Welcomed;
+                foreach(var n in Notice.Collect(s,r,old))if(!hidden)pending.Enqueue(n);
+                if(first || count!=s.Fired.Count || removed>0)Save();
+                Layout();
+            }
+            if(hidden){timer.Interval=TimeSpan.FromSeconds(1);return;}
+            if(linger>0 && now>=linger){linger=0;Layout();}
+            if(message!=null && now>=expires){message=null;Layout();}
+            if(!dragging && !editing && message==null && pending.Count>0)
+            {
+                var n=pending.Dequeue();Act(n.Pose,n);
+            }
+            if(pose!="still")
+            {
+                if(now-began>=art.Duration(pose)){pose="still";nextBlink=now+random.Next(4,10);}
+                Draw();
+            }
+            else if(now>=nextBlink && !dragging){pose="blink";began=now;Draw();}
+            if(now>=nextJoke)
+            {
+                Plan();
+                if(!s.Quiet && s.Antics && !editing && !dragging && !pet.IsMouseOver && message==null)
+                {
+                    if(bag.Count==0)foreach(var item in antics.OrderBy(_=>random.Next()))bag.Enqueue(item);
+                    Act(bag.Dequeue());
+                }
+            }
+            timer.Interval=TimeSpan.FromMilliseconds(pose=="still"?400:56);
+        }
+        public void Smoke()
+        {
+            Start();Expand();
+            if(!card.IsVisible || !bar.IsVisible || sprite.Source==null)throw new Exception("窗口缺失");
+            foreach(int edge in new[]{-1,0,1})
+            {
+                s.Edge=edge;Draw();Layout();pet.UpdateLayout();
+                if(pet.Width!=(edge==0?s.Size:s.Size/2.0))throw new Exception("贴边宽度");
+            }
+            Act("smack");Act("snuggle");s.Privacy=true;Changed();
+            if(earned.Text!="••••")throw new Exception("金额遮挡");
+            var dlg=new SettingsDialog(s);
+            dlg.Show();dlg.UpdateLayout();dlg.Close();Close();
+        }
+    }
+}
