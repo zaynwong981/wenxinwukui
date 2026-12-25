@@ -8,7 +8,7 @@
 
 仅限视觉上。财务部没有参与本次研发。
 
-[下载 Mac 版](https://github.com/zaynwong981/wenxinwukui/releases/latest/download/WenXinWuKui-macOS-arm64.zip)　·　[安装说明](#让它入职)　·　[查看全部表情](Preview/表情与动作.png)
+[下载 macOS 版](https://github.com/zaynwong981/wenxinwukui/releases/latest/download/WenXinWuKui-macOS-arm64.zip)　·　[下载 Windows 版](https://github.com/zaynwong981/wenxinwukui/releases/latest/download/WenXinWuKui-Windows-x64.zip)　·　[安装说明](#让它入职)　·　[查看全部表情](Preview/表情与动作.png)
 
 </div>
 
@@ -29,7 +29,18 @@
   <img src="Preview/悬浮与计薪.png" width="600" alt="下午三点二十三分，今日累计 646 元，每分钟 2 元，距下班 157 分钟">
 </p>
 
-今天，我们发布「问薪无愧」，一只住在 Mac 屏幕角落的凑企鹅。它叫凑凑。你给它一个月薪和一张作息表，它就负责把工资一分一分地数给你看。
+今天，我们发布「问薪无愧」。这只住在屏幕角落的凑企鹅叫凑凑。你给它一个月薪和一张作息表，它就负责把工资一分一分地数给你看。
+
+**现已支持 macOS 和 Windows。** 两端共用高松灯版凑企鹅的六种表情和 18 个动作。换电脑可以，换同事不行。
+
+<details>
+<summary>同一天，同一场会，看看 Windows 上的凑凑</summary>
+
+<p align="center">
+  <img src="Preview/Windows.png" width="600" alt="Windows 版实际控件，演示班次同为 15 点 23 分，累计收入 646 元">
+</p>
+
+</details>
 
 ## 我们重新定义了「稍等一分钟」
 
@@ -78,24 +89,29 @@
 | 在它头上左右来回摸 | 眯眼。短时间再摸一次，笑出声。 |
 | 右键选「来个绝活」 | 仰天长啸、飞踢，接受点播。 |
 | 你什么也没做 | 每隔 15 到 20 分钟，随机摸鱼、倒立、喝咖啡，偶尔被飞碟接走。 |
-| 你准备共享屏幕 | 点月亮开启安静模式，金额、声音、自动提醒和随机动作一起收起。也可以从菜单栏暂时隐藏整只企鹅。 |
+| 你准备共享屏幕 | 右键开启安静模式，金额、声音、自动提醒和随机动作一起收起。也可以暂时隐藏整只企鹅。 |
 
-凑凑换回了高松灯版的六种表情，内置 7 段合成音效。你可以在[桌宠设置](Preview/桌宠设置.png)换上自己的图片，也可以在[声音设置](Preview/声音设置.png)为 12 个场景分别导入录音。
+两端都带有 7 段合成音效。macOS 还可以在[桌宠设置](Preview/桌宠设置.png)换上自己的图片，在[声音设置](Preview/声音设置.png)为 12 个场景分别导入录音。
 
 ## 让它入职
 
-适用于 **Apple 芯片的 Mac，macOS 14 或更高版本**。
+| 你的电脑 | 下载 | 打开方式 |
+| --- | --- | --- |
+| Apple 芯片，macOS 14 及以上 | [下载 macOS 版](https://github.com/zaynwong981/wenxinwukui/releases/latest/download/WenXinWuKui-macOS-arm64.zip) | 解压，将「问薪无愧」拖入「应用程序」并打开。 |
+| 64 位 Windows 10 22H2 或 Windows 11，x64 | [下载 Windows 版](https://github.com/zaynwong981/wenxinwukui/releases/latest/download/WenXinWuKui-Windows-x64.zip) | 解压后双击 `WenXinWuKui.exe`，无需安装。系统需有 .NET Framework 4.8 或更高版本。 |
 
-1. [下载压缩包](https://github.com/zaynwong981/wenxinwukui/releases/latest/download/WenXinWuKui-macOS-arm64.zip)，解压，把「问薪无愧」拖进「应用程序」并打开。应用采用本地签名，尚未经过 Apple 公证。若系统拦截，可以先在[发布页](https://github.com/zaynwong981/wenxinwukui/releases/latest)核对校验值，或按下方步骤自行编译。
-2. 右键点企鹅，打开「设置」，填上[月薪、发薪日和上下班时间](Preview/计薪设置.png)。不填月薪也可以用倒计时。
-3. 到[提醒设置](Preview/提醒设置.png)选择整点报收入、下班、发薪日和加班提醒。想让它挪个工位，直接拖走。按住 ⌥ 再拖，可以避免顺手摸头。
+macOS 版采用本地签名，尚未经过 Apple 公证。Windows 版没有代码签名。系统可能提示来源未知，可在[发布页](https://github.com/zaynwong981/wenxinwukui/releases/latest)核对文件校验值，或自行编译。
 
-**工资只告诉这台 Mac。** 应用无需账号，离线运行。设置与录音保存在 `~/Library/Application Support/问薪无愧/`。月薪以明文写入本地配置文件。点眼睛可以遮住屏幕上的金额，文件本身不会加密。
+1. 右键点企鹅，打开「设置」，填入月薪、发薪日和上下班时间。月薪留空也能看倒计时。
+2. 在「提醒」里选择整点报收入、下班、发薪日和加班提醒。想换个工位，直接拖走。拖到左右边缘，半只企鹅就藏进了屏幕。
+3. 找不到凑凑时，去 Mac 菜单栏找 ¥，或在 Windows 任务栏的通知区域找到企鹅，右键选择「重新显示桌宠」。
+
+**工资只告诉这台电脑。** 应用离线运行，无需账号。macOS 的设置和录音在 `~/Library/Application Support/问薪无愧/`，Windows 的设置在 `%LOCALAPPDATA%\问薪无愧\settings.json`。月薪在本机明文保存。隐藏金额只影响界面显示，两台电脑之间不会自动同步。
 
 <details>
 <summary>从源码构建</summary>
 
-安装 Xcode 命令行工具后，在终端执行以下命令。
+**macOS** 安装 Xcode 命令行工具后，在终端执行以下命令。
 
 ```sh
 git clone https://github.com/zaynwong981/wenxinwukui.git
@@ -104,7 +120,16 @@ bash Tools/build.sh
 open .build/Release/问薪无愧.app
 ```
 
-程序使用 Swift、AppKit 和 SwiftUI。图标和音效已经随仓库提供，构建时无需下载第三方依赖。
+**Windows** 安装 .NET SDK 和 .NET Framework 4.8 目标包，在 PowerShell 执行以下命令。仓库已附带动作帧，编译无需 Mac。
+
+```powershell
+git clone https://github.com/zaynwong981/wenxinwukui.git
+cd wenxinwukui
+dotnet build Windows/WenXinWuKui.csproj -c Release -o Windows/bin/release-app
+.\Windows\bin\release-app\WenXinWuKui.exe
+```
+
+macOS 使用 Swift、AppKit 和 SwiftUI，Windows 使用 C# 和 WPF。修改动作后，在 Mac 上运行 `bash Tools/art.sh --windows` 可为 Windows 重新导出图标、表情动作帧和台词。
 
 | 想改什么 | 从这里开始 |
 | --- | --- |
@@ -112,6 +137,7 @@ open .build/Release/问薪无愧.app
 | 凑凑的嘴和脾气 | [台词、提醒和连击反应](Sources/Personality.swift) |
 | 表情和动作 | [企鹅绘制](Sources/Penguin.swift) · [动作](Sources/Mascot.swift) |
 | 桌面布局与浮窗 | [位置计算](Sources/DockLayout.swift) · [界面](Sources/Widget.swift) |
+| Windows 版 | [桌宠与交互](Windows/Desktop.cs) · [计薪](Windows/Payroll.cs) · [自动验收](.github/workflows/windows.yml) |
 | 重做音效 | 用 Python 3 运行 [音效脚本](Tools/effects.py) |
 
 运行 `bash Tools/test.sh` 测试计薪。在登录桌面的 Mac 上运行 `bash Tools/test-desktop.sh` 检查交互并重绘模拟数据截图。运行 `bash Tools/art.sh --demo` 可重新生成图标和演示动图。
