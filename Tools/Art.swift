@@ -39,7 +39,7 @@ enum Render {
             g.edge(g.rect(44,44,424,424,102),pigment(0xffffff,0.36),2.6)
         }
     }
-    static let poses:[(Pose,Double)]=[(.still,0),(.smack,0.28),(.snuggle,0.63),(.cheer,0.47),(.kick,0.39),(.lift,0.49),(.espresso,0.29),(.jackpot,0.47),(.invert,0.42),(.hide,0.55),(.waddle,0.4),(.howl,0.57),(.laugh,0.43),(.cry,0.58),(.catchFish,0.37),(.alarm,0.49)]
+    static let poses:[(Pose,Double)]=[(.puzzled,0.22),(.smack,0.28),(.snuggle,0.63),(.cheer,0.47),(.kick,0.39),(.lift,0.49),(.espresso,0.29),(.jackpot,0.47),(.invert,0.42),(.hide,0.55),(.waddle,0.4),(.howl,0.57),(.laugh,0.43),(.cry,0.58),(.catchFish,0.37),(.alarm,0.49)]
     static func make(){
         let fm=FileManager.default
         let dir=".build/App.iconset"
@@ -98,7 +98,7 @@ enum Render {
         print("Clipped frames:",bad)
     }
     static func sample(){
-        let actions:[Pose]=[.still,.cheer,.smack,.snuggle,.laugh,.cry,.howl,.kick,.catchFish,.lift,.espresso,.jackpot,.hide,.invert,.waddle]
+        let actions:[Pose]=[.still,.puzzled,.cheer,.smack,.snuggle,.laugh,.cry,.howl,.kick,.catchFish,.lift,.espresso,.jackpot,.hide,.invert,.waddle]
         let url=URL(fileURLWithPath:"Preview/桌宠动作.gif")
         let items=actions.map{($0,Int(min(max(1.0,$0.seconds*0.83),2.65)*20))}
         let total=items.reduce(0){$0+$1.1}

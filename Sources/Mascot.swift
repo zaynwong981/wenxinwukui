@@ -16,7 +16,7 @@ struct Mascot {
         var eye=Eyes.sly, blush=0.0, mouth=0.0, hat=0.0, gaze=0.0, blink=0.0
         var yaw=0.0, kick=0.0, tilt=0.0, cheer=0.0, restFace=0
     }
-    enum Eyes {case sly, wide, dizzy, happy, shut, money, shocked}
+    enum Eyes {case sly, puzzled, wide, dizzy, happy, shut, money, shocked}
 
     func rig(_ pose:Pose,_ p:Double,_ look:Double,_ press:Double,_ rub:Double)->Rig {
         var r=Rig()
@@ -27,6 +27,14 @@ struct Mascot {
         switch pose {
         case .still:break
         case .blink: r.blink=sin(p*Double.pi)
+        case .puzzled:
+            // Hold eye contact, head slightly off axis. Keep both wings at rest.
+            let listen=pulse(p,0,0.12,0.81,1)
+            r.eye = .puzzled
+            r.gaze=0;r.yaw=0
+            r.lean=0.058*pulse(p,0.045,0.25,0.77,1)
+            r.chin-=1.7*listen
+            r.mouth=0.45*listen+0.55*pulse(p,0.01,0.085,0.26,0.43)
         case .wave:
             let wobble=sin(tau*p*4)
             r.right=(1.89+wobble*0.43)*amount

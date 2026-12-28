@@ -67,11 +67,12 @@ final class PetView: NSView {
         clickTimer?.invalidate();clickTimer=nil;stopDwell()
     }
     private func finishTap(){
-        let taps=(max(1,clickCount)-1)%3+1
+        let taps=clickCount
         if taps==3 {onTouch(.cry);return}
-        let timer=Timer(timeInterval:NSEvent.doubleClickInterval,repeats:false){[weak self] _ in
+        let delay=min(NSEvent.doubleClickInterval,taps==1 ? 0.220 : 0.165)
+        let timer=Timer(timeInterval:delay,repeats:false){[weak self] _ in
             self?.clickTimer=nil
-            self?.onTouch(taps==1 ? .wave:.smack)
+            self?.onTouch(taps==1 ? .puzzled:.smack)
         }
         clickTimer=timer;RunLoop.main.add(timer,forMode:.common)
     }
@@ -129,11 +130,11 @@ final class PetView: NSView {
     override init(frame:NSRect) {
         super.init(frame:frame)
         setAccessibilityRole(.button);setAccessibilityLabel("凑凑，问薪无愧桌宠")
-        setAccessibilityHelp("单击打招呼，双击挨揍，停稳三秒长啸，左右滑动摸头，拖动自由摆放，贴近两侧探头，右键打开菜单。")
+        setAccessibilityHelp("单击听「Hey?」，双击挨揍，停稳三秒长啸，左右滑动摸头，拖动自由摆放，贴近两侧探头，右键打开菜单。")
         setAccessibilityElement(true)
     }
     required init?(coder:NSCoder){fatalError("init(coder:)")}
-    override func accessibilityPerformPress()->Bool {cancelPending();onTouch(.wave);return true}
+    override func accessibilityPerformPress()->Bool {cancelPending();onTouch(.puzzled);return true}
     override func accessibilityPerformShowMenu()->Bool {onDetails();return true}
     override func updateTrackingAreas() {
         if let tracking {removeTrackingArea(tracking)}
@@ -172,7 +173,9 @@ final class PetView: NSView {
         onMove(center,pointer,finished)
     }
     override func mouseDown(with e:NSEvent) {
-        cancelPending();clickCount=e.clickCount
+        // A late OS double-click must not turn an already delivered Hey into a hit.
+        clickCount=e.clickCount>1 && clickTimer?.isValid==true ? clickCount+1 : 1
+        cancelPending()
         if e.modifierFlags.contains(.control) {onContext(e);return}
         downPoint=global(e);downTime=e.timestamp
         if let w=window {
@@ -255,7 +258,7 @@ final class PetView: NSView {
     }
     func displayCanvas(progress p:Double)->NSRect {
         var rect=canvasRect
-        if side==nil && action != .still && action != .blink && rect.origin.x != 0 {
+        if side==nil && action != .still && action != .blink && action != .puzzled && rect.origin.x != 0 {
             // During wide gestures step inward briefly, then return to the same location.
             let rise=min(0.115,0.16/action.seconds)
             let settle=min(0.18,0.27/action.seconds)

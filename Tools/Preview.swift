@@ -17,7 +17,7 @@ import Foundation
     }
     static let parts=[
         Part(.still,"问薪无愧","拖到侧边躲起来，往回拖就出来",0x006c60),
-        Part(.wave,"Hey?","单击，跟凑凑打个招呼",0x046d61),
+        Part(.puzzled,"Hey?","单击，它愣了一下",0x046d61),
         Part(.smack,"额啊！","双击，它说这算工伤",0x994728),
         Part(.howl,"咕咕嘎嘎！","鼠标在身上停稳 3 秒",0x046d61),
         Part(.laugh,"嘻嘻嘻。","连续摸头两次",0x93466a),
@@ -51,7 +51,7 @@ import Foundation
                 let p=clip(elapsed/part.pose.seconds)
                 let paint=elapsed>=0 && elapsed<part.pose.seconds ? part.pose:Pose.still
                 mascot.draw(in:NSRect(x:493,y:52,width:432,height:432),pose:paint,progress:p)
-                let tag=["","打招呼","挨揍","仰天长啸","唐笑","唐哭"][i]
+                let tag=["","发愣","挨揍","仰天长啸","唐笑","唐哭"][i]
                 text("问薪无愧",62,48,22,ink,.bold)
                 text("0\(i)  /  05",185,50,19,accents,.medium)
                 g.box(63,157,tag.count>2 ? 124:82,38,19,pigment(accents,0.105))
@@ -85,7 +85,7 @@ import Foundation
             for f in 0..<p.frames {
                 autoreleasepool{
                     let frame=render(index,f,samples)
-                    if f==p.frames/2 {Render.save(frame,".work/qa/edge/demo-\(index).png")}
+                    if f==(p.pose == .puzzled ? 13 : p.frames/2) {Render.save(frame,".work/qa/edge/demo-\(index).png")}
                     let data=frame.dataProvider!.data!
                     precondition(CFDataGetLength(data)==960*540*4)
                     FileHandle.standardOutput.write(data as Data)

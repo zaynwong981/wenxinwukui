@@ -36,7 +36,7 @@ namespace WenXinWuKui
         double began, expires, linger, nextBlink, nextJoke, lastRub=-9, lastMove=-9, peak;
         double now => watch.Elapsed.TotalSeconds;
         int taps, direction, turns;
-        readonly DispatcherTimer click=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(Forms.SystemInformation.DoubleClickTime)};
+        readonly DispatcherTimer click=new DispatcherTimer();
         readonly DispatcherTimer dwell=new DispatcherTimer{Interval=TimeSpan.FromSeconds(3)};
         System.Drawing.Point? hoverPoint;
         bool reminder;
@@ -189,7 +189,7 @@ namespace WenXinWuKui
             add(loc,"右边探头",()=>{s.Edge=1;Changed();});
             add(loc,"从侧边出来",()=>{s.Edge=0;Changed();});
             var tricks=new MenuItem{Header="来个绝活"};menu.Items.Add(tricks);
-            add(tricks,"Hey? · 打招呼",()=>Act("wave"));
+            add(tricks,"Hey? · 愣住了",()=>Act("puzzled"));
             string[] names={"举翅","飞踢","仰天长啸","唐笑","唐哭","倒立","抓鱼","飞碟","掉金币","喝咖啡","拎包下班","躲纸箱","挨揍","摸头"};
             int n=0;
             foreach(string key in antics.Concat(new[]{"smack","snuggle"})) add(tricks,names[n++],()=>Act(key));
@@ -207,12 +207,21 @@ namespace WenXinWuKui
         static double Clamp(double x,double a,double b)=>Math.Max(a,Math.Min(x,b));
         void StopDwell(){dwell.Stop();hoverPoint=null;}
         void CancelPending(){click.Stop();StopDwell();}
-        void BeginTap(int count){CancelPending();taps=(count-1)%3+1;}
-        void EndTap(){if(taps==3)FinishTap();else click.Start();}
+        void BeginTap(int count)
+        {
+            taps=count>1 && click.IsEnabled ? taps+1:1;
+            CancelPending();
+        }
+        void EndTap()
+        {
+            if(taps==3){FinishTap();return;}
+            click.Interval=TimeSpan.FromMilliseconds(Math.Min(Forms.SystemInformation.DoubleClickTime,taps==1?220:165));
+            click.Start();
+        }
         void FinishTap()
         {
             click.Stop();
-            if(!hidden && !dragging && !closing)Act(taps==1?"wave":taps==2?"smack":"cry");
+            if(!hidden && !dragging && !closing)Act(taps==1?"puzzled":taps==2?"smack":"cry");
         }
         bool OnBody(Point p)
         {
@@ -324,7 +333,7 @@ namespace WenXinWuKui
             pose=name;began=now;
             message=notice?.Text??art.Line(name);
             reminder=notice!=null;
-            expires=now+(reminder?7:name=="wave"?1.4:3.6);
+            expires=now+(reminder?7:name=="puzzled"?1.4:3.6);
             if(!testing && !hidden && s.Sound && !s.Quiet)art.Play(notice?.Sound??art.Poses[name][3],s.Volume);
             Draw();Layout();timer.Interval=TimeSpan.FromMilliseconds(56);
         }
@@ -413,14 +422,18 @@ namespace WenXinWuKui
                 if(pet.Width!=(edge==0?s.Size:s.Size/2.0))throw new Exception("贴边宽度");
             }
             BeginTap(1);EndTap();
-            if(!click.IsEnabled || message!=null)throw new Exception("单击应等待连击");
+            if(!click.IsEnabled || click.Interval.TotalMilliseconds>220 || message!=null)throw new Exception("单击应等待连击");
             FinishTap();
-            if(pose!="wave" || message!="Hey?")throw new Exception("单击打招呼");
+            if(pose!="puzzled" || message!="Hey?")throw new Exception("单击愣住了");
             message=null;BeginTap(1);EndTap();BeginTap(2);
             if(click.IsEnabled || message!=null)throw new Exception("双击取消单击");
-            EndTap();FinishTap();
+            EndTap();
+            if(click.Interval.TotalMilliseconds>165)throw new Exception("双击等待过长");
+            FinishTap();
             if(pose!="smack")throw new Exception("双击挨揍");
-            BeginTap(2);EndTap();BeginTap(3);EndTap();
+            BeginTap(3);EndTap();FinishTap();
+            if(pose!="puzzled")throw new Exception("已结算的手势不能参与下一轮连击");
+            BeginTap(1);EndTap();BeginTap(2);EndTap();BeginTap(3);EndTap();
             if(pose!="cry" || click.IsEnabled)throw new Exception("三击唐哭");
             s.Quiet=false;
             var pt=new System.Drawing.Point(100,100);

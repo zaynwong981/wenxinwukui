@@ -83,16 +83,32 @@ import AVFoundation
             pet.mouseDown(with:mouse(.leftMouseDown,0.45,10+Double(n)*0.15,n))
             pet.mouseUp(with:mouse(.leftMouseUp,0.45,10.07+Double(n)*0.15,n))
         }
+        let original=pet.onTouch
+        let start=ProcessInfo.processInfo.systemUptime
+        var previous=start,latencies=[Double]()
+        pet.onTouch={ pose in
+            latencies.append((ProcessInfo.processInfo.systemUptime-previous)*1000)
+            original(pose)
+        }
         tap(1)
         check(model.message==nil,"wait for double click")
-        await settle(UInt64(NSEvent.doubleClickInterval*1000)+140)
-        check(model.message?.cue == .hey && model.message?.soundKey=="hey","single click")
+        await settle(300)
+        check(model.message?.cue == .hey && model.message?.soundKey=="hey" && model.message?.pose == .puzzled,"single click")
+        check(latencies.count==1 && latencies[0]<290)
+        clearMessages()
+        tap(2)
+        pet.clickTimer?.fire()
+        check(model.message?.pose == .puzzled,"delivered tap starts a new sequence")
         clearMessages()
         tap(1)
         let single=pet.clickTimer
+        previous=ProcessInfo.processInfo.systemUptime
         tap(2)
         check(single?.isValid==false && model.message==nil,"double click cancels Hey")
-        pet.clickTimer?.fire()
+        await settle(250)
+        pet.onTouch=original
+        check(latencies.count==3 && latencies[2]<240)
+        print("Click to action, ms",Int(latencies[0]),Int(latencies[2]),"system interval",Int(NSEvent.doubleClickInterval*1000))
         check(model.message?.cue == .hit && model.message?.pose == .smack,"double click")
         clearMessages()
         pet.rest()
@@ -235,7 +251,16 @@ import AVFoundation
         let corner=NSMenuItem()
         corner.tag=Corner.topLeft.rawValue;setCorner(corner)
         check(settings.place==nil && petWindow.frame.minX==area.minX && petWindow.frame.maxY==area.maxY)
+        pet.freeze(.still,0)
+        let resting=pet.displayCanvas(progress:0)
         for pose in Pose.allCases where pose != .blink && pose != .still {
+            if pose == .puzzled {
+                for t in [0.0,0.1,0.4,0.7,1.0] {
+                    pet.freeze(pose,t)
+                    check(pet.displayCanvas(progress:t)==resting,"Hey stays put at the edge")
+                }
+                continue
+            }
             pet.freeze(pose,0.4)
             check(pet.displayCanvas(progress:0.4).minX==0,"room for wide actions in a corner")
             check(pet.displayCanvas(progress:1).minX<0,"restore anchor")
@@ -330,6 +355,13 @@ import AVFoundation
     }
     func checkAudio() throws {
         check(FaceSheet.shared.frames.count==6,"六种表情")
+        let renderer=Mascot(g:Canvas(ctx:CGContext(data:nil,width:8,height:8,bitsPerComponent:8,bytesPerRow:32,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue)!))
+        for i in 0...60 {
+            let r=renderer.rig(.puzzled,Double(i)/60,0.9,0,0)
+            check(r.eye == .puzzled && r.left==0 && r.right==0 && r.gaze==0 && r.turn==0,"no wave or smile")
+        }
+        check(renderer.rig(.puzzled,0.2,0,0,0).mouth>0.9)
+        check(renderer.rig(.wave,0.4,0,0,0).right>1)
         check(Set(Pose.allCases.map(\.effect)).count==8,"内置音效数量")
         for pose in Pose.allCases {
             let url=audio.voiceDir.appendingPathComponent(pose.effect+".wav")

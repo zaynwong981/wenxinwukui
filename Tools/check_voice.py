@@ -7,12 +7,12 @@ import wave
 
 ROOT = Path(__file__).resolve().parents[1]
 EXPECTED = {
-    "hey": ["wave"],
+    "hey": ["puzzled"],
     "howl": ["howl"],
     "hit": ["smack"],
     "laugh": ["laugh", "cheer"],
     "cry": ["cry"],
-    "giggle": ["snuggle", "espresso", "jackpot"],
+    "giggle": ["wave", "snuggle", "espresso", "jackpot"],
     "gaga": ["still", "blink", "catchFish", "waddle", "hide", "alarm"],
     "yelp": ["kick", "invert", "lift"],
 }
@@ -55,7 +55,7 @@ def main(targets):
             for name, clip in clips.items():
                 check((voice / name).read_bytes() == clip, "原声不一致 " + name)
         print("八段原声逐字节一致", target.name)
-    print("通过：8 段原声、18 个动作、文件校验值、格式和时长")
+    print("通过：8 段原声、19 个动作、文件校验值、格式和时长")
 
 
 if __name__ == "__main__":

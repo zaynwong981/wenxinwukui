@@ -61,7 +61,7 @@ struct PetPortrait:View {
 private let defaultPetImage:NSImage={
     let im=NSImage(size:NSSize(width:192,height:192),flipped:true){box in
         guard let c=NSGraphicsContext.current?.cgContext else{return false}
-        Mascot(g:Canvas(ctx:c)).draw(in:box,pose:.wave,progress:0.36)
+        Mascot(g:Canvas(ctx:c)).draw(in:box,pose:.puzzled,progress:0.21)
         return true
     }
     return im

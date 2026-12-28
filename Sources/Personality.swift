@@ -1,13 +1,14 @@
 import Foundation
 
 enum Pose: String, CaseIterable {
-    case still, blink, wave, smack, snuggle, invert, catchFish, lift, jackpot, espresso, waddle, hide, alarm, cheer, kick, howl, laugh, cry
+    case still, blink, wave, puzzled, smack, snuggle, invert, catchFish, lift, jackpot, espresso, waddle, hide, alarm, cheer, kick, howl, laugh, cry
     static let antics:[Pose] = [.cheer,.kick,.howl,.laugh,.cry,.invert,.catchFish,.lift,.jackpot,.espresso,.waddle,.hide]
     var seconds: Double {
         switch self {
         case .still:return 0
         case .blink:return 0.32
         case .wave:return 2.0
+        case .puzzled:return 1.40
         case .smack:return 1.35
         case .snuggle:return 2.05
         case .invert:return 3.6
@@ -30,8 +31,8 @@ enum Pose: String, CaseIterable {
         case .howl:return "howl"
         case .cry:return "cry"
         case .smack:return "hit"
-        case .wave:return "hey"
-        case .snuggle,.espresso,.jackpot:return "giggle"
+        case .puzzled:return "hey"
+        case .wave,.snuggle,.espresso,.jackpot:return "giggle"
         case .laugh,.cheer:return "laugh"
         case .lift,.kick,.invert:return "yelp"
         default:return "gaga"
@@ -39,7 +40,7 @@ enum Pose: String, CaseIterable {
     }
     var event:Cue {
         switch self {
-        case .wave:return .hey
+        case .puzzled:return .hey
         case .smack:return .hit
         case .snuggle:return .pet
         case .howl:return .howl
@@ -63,7 +64,7 @@ struct Message:Equatable {
 
 struct Persona {
     static let lines:[Pose:[String]] = [
-        .wave:["Hey?"],
+        .puzzled:["Hey?"],
         .laugh:["嘻嘻，刚才那严肃劲儿装得挺像。","憋不住了。谁挑下班前开会的？","我没笑你，真的。噗。"],
         .cry:["呜哇！我都下班了，怎么还要挨打！","你才是凑企鹅！我只是路过的！","我哭两声。你帮我看着点老板。"],
         .howl:["咕咕嘎嘎！谁把周五调成周一了！","让我嚎两嗓子，替你把班味散了。","你说什么？这个会还有下半场？"],
@@ -85,10 +86,10 @@ struct Persona {
     static func interactive(_ pose:Pose, variant:Int = 0) -> Message {
         let lines=lines[pose] ?? ["工资到账前，我先站个岗。"]
         return Message(cue:pose.event,pose:pose,
-                       line:lines[variant % lines.count],length:pose == .wave ? 1.4 : Pose.antics.contains(pose) ? max(pose.seconds+0.2,4.3):3.4)
+                       line:lines[variant % lines.count],length:pose == .puzzled ? pose.seconds : Pose.antics.contains(pose) ? max(pose.seconds+0.2,4.3):3.4)
     }
     static func sample(_ cue:Cue) -> Message {
-        let poses:[Cue:Pose]=[.hey:.wave,.howl:.howl,.laugh:.laugh,.cry:.cry,.kick:.kick,.welcome:.wave,.hit:.smack,.pet:.snuggle,.idle:.catchFish,.hour:.jackpot,.home:.waddle,.payday:.jackpot,.overtime:.alarm]
+        let poses:[Cue:Pose]=[.hey:.puzzled,.howl:.howl,.laugh:.laugh,.cry:.cry,.kick:.kick,.welcome:.wave,.hit:.smack,.pet:.snuggle,.idle:.catchFish,.hour:.jackpot,.home:.waddle,.payday:.jackpot,.overtime:.alarm]
         return Message(cue:cue,pose:poses[cue] ?? .wave,line:cue.name)
     }
     static func reminder(_ cue:Cue, _ r:Reading, _ s:Options, variant:Int) -> Message {

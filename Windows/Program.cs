@@ -87,10 +87,10 @@ namespace WenXinWuKui
             Check(!At(40).Work,"周末");
             s.Overrides["20261226"]=true;Check(At(40).Work,"调休");
             var art=new Assets();
-            Check(art.Poses.Count==18,"动作数");
+            Check(art.Poses.Count==19,"动作数");
             var effects=art.Poses.Values.Select(a=>a[3]).Distinct().ToArray();
             Check(effects.Length==8,"八段原声");
-            Check(art.Poses["wave"][3]=="hey" && art.Poses["smack"][3]=="hit" && art.Poses["howl"][3]=="howl","手势原声");
+            Check(art.Poses["puzzled"][3]=="hey" && art.Poses["wave"][3]=="giggle" && art.Poses["smack"][3]=="hit" && art.Poses["howl"][3]=="howl","手势原声");
             foreach(string effect in effects)
             {
                 byte[] full=Assets.Pcm(effect,100),half=Assets.Pcm(effect,50),mute=Assets.Pcm(effect,0);
@@ -121,7 +121,7 @@ namespace WenXinWuKui
                 Check(Settings.Load(path).Privacy,"隐私持久化");
             }
             finally{if(Directory.Exists(dir))Directory.Delete(dir,true);}
-            File.WriteAllText("test-ok.txt","PASS "+count+" checks, payroll, 54 sprite sheets, privacy, WPF windows and settings.");
+            File.WriteAllText("test-ok.txt","PASS "+count+" checks, payroll, 57 sprite sheets, privacy, WPF windows and settings.");
         }
     }
 }
