@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 
 extension PenguinApp {
     func openPreferences(){
+        pet.cancelPending()
         if let window=preferences {
             if !isTest {NSApp.activate()}
             window.makeKeyAndOrderFront(nil);return

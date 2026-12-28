@@ -154,12 +154,12 @@ import Foundation
         display.salaryCents=1234567;display.minuteDisplay=false
         check(display.pillRate=="¥70.95/时")
         var reactions=Reactions()
-        check(reactions.receive(.smack,at:1) == .smack)
-        check(reactions.receive(.smack,at:1.3) == .smack)
-        check(reactions.receive(.smack,at:1.42) == .cry)
-        check(reactions.receive(.smack,at:1.60) == .smack)
-        check(reactions.receive(.smack,at:5) == .smack)
-        check(reactions.receive(.smack,at:5.6) == .smack)
+        check(Persona.greeting().soundKey=="giggle")
+        check(Persona.sample(.hey).soundKey=="hey")
+        check(Persona.interactive(.wave).line=="Hey?")
+        for (pose,key) in [(Pose.wave,"hey"),(.smack,"hit"),(.cry,"cry"),(.howl,"howl")] {
+            check(Persona.interactive(reactions.receive(pose,at:1)).soundKey==key)
+        }
         check(reactions.receive(.snuggle,at:6) == .snuggle)
         check(reactions.receive(.snuggle,at:8.1) == .laugh)
         check(reactions.receive(.snuggle,at:10.7) == .snuggle)

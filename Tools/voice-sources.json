@@ -47,5 +47,12 @@
     "start": 8.3,
     "end": 9.547,
     "sha256": "6338621838c9205155f410b6f6fc53092960cf7f8ff6853123d097a3797c7efb"
+  },
+  {
+    "file": "hey.wav",
+    "url": "https://www.bilibili.com/video/BV1gcbY6XEdy/",
+    "start": 0.5,
+    "end": 1.1,
+    "sha256": "09082ef847c561294cb80d700968ef96efe89d87d38dc2c3199e24e7fff52c0b"
   }
 ]

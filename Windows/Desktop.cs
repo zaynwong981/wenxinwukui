@@ -33,9 +33,13 @@ namespace WenXinWuKui
         Settings s;
         Reading r;
         string pose="still", message;
-        double began, expires, linger, nextBlink, nextJoke, lastClick=-9, lastRub=-9, lastMove=-9, peak;
+        double began, expires, linger, nextBlink, nextJoke, lastRub=-9, lastMove=-9, peak;
         double now => watch.Elapsed.TotalSeconds;
         int taps, direction, turns;
+        readonly DispatcherTimer click=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(Forms.SystemInformation.DoubleClickTime)};
+        readonly DispatcherTimer dwell=new DispatcherTimer{Interval=TimeSpan.FromSeconds(3)};
+        System.Drawing.Point? hoverPoint;
+        bool reminder;
         bool dragging, expanded, hidden, editing, saveFailed, closing;
         System.Drawing.Point anchor;
         System.Drawing.Point down;
@@ -95,16 +99,21 @@ namespace WenXinWuKui
                 win.MouseRightButtonUp+=(o,e)=>Menu();
                 win.KeyDown+=(o,e)=>{if(e.Key==Key.Escape){expanded=false;Layout();}};
             }
-            pet.MouseLeftButtonDown+=(o,e)=>{down=Forms.Cursor.Position;
+            click.Tick+=(o,e)=>FinishTap();
+            dwell.Tick+=(o,e)=>FinishDwell(pet.IsMouseOver && hoverPoint==Forms.Cursor.Position && OnBody(Mouse.GetPosition(sprite)));
+            pet.MouseEnter+=(o,e)=>WaitForDwell(Forms.Cursor.Position);
+            pet.MouseLeave+=(o,e)=>StopDwell();
+            pet.MouseRightButtonDown+=(o,e)=>CancelPending();
+            pet.MouseLeftButtonDown+=(o,e)=>{
+                BeginTap(e.ClickCount);down=Forms.Cursor.Position;
                 anchor=new System.Drawing.Point(down.X-(int)((pet.Left+pet.Width/2)*scale),down.Y-(int)((pet.Top+pet.Height/2)*scale));
                 pet.CaptureMouse();};
             pet.MouseMove+=Move;
             pet.MouseLeftButtonUp+=(o,e)=>{
                 if(!pet.IsMouseCaptured)return;
-                bool moved=dragging;pet.ReleaseMouseCapture();dragging=false;
+                bool moved=dragging;dragging=false;pet.ReleaseMouseCapture();
                 if(moved){Save();Draw();Layout();return;}
-                taps=now-lastClick<1.1?taps+1:1;lastClick=now;
-                Act(taps==3?"cry":"smack");if(taps==3)taps=0;
+                if(new Rect(pet.RenderSize).Contains(e.GetPosition(pet)))EndTap();
             };
             pet.LostMouseCapture+=(o,e)=>{if(dragging){dragging=false;Save();Layout();}};
             nextBlink=now+5;Plan();
@@ -122,7 +131,7 @@ namespace WenXinWuKui
         }
         public void Close()
         {
-            closing=true;timer.Stop();art.Stop();
+            closing=true;CancelPending();timer.Stop();art.Stop();
             if(tray!=null){tray.Visible=false;tray.Dispose();}
             bar.Close();card.Close();pet.Close();
         }
@@ -144,13 +153,13 @@ namespace WenXinWuKui
         }
         void Changed()
         {
-            message=null;pending.Clear();art.Stop();
+            CancelPending();message=null;pending.Clear();art.Stop();
             r=new Reading(s,DateTime.Now);Save();Draw();Layout();
         }
         void Edit()
         {
             if(editing)return;
-            editing=true;
+            CancelPending();editing=true;
             var dialog=new SettingsDialog(s);
             if(dialog.ShowDialog()==true)
             {
@@ -163,6 +172,7 @@ namespace WenXinWuKui
         void Menu()
         {
             if(editing)return;
+            CancelPending();
             var menu=new ContextMenu{Placement=System.Windows.Controls.Primitives.PlacementMode.MousePoint,FontFamily=pet.FontFamily};
             Action<ItemsControl,string,Action> add=(parent,title,click)=>{
                 var item=new MenuItem{Header=title};item.Click+=(o,e)=>click();parent.Items.Add(item);
@@ -179,6 +189,7 @@ namespace WenXinWuKui
             add(loc,"右边探头",()=>{s.Edge=1;Changed();});
             add(loc,"从侧边出来",()=>{s.Edge=0;Changed();});
             var tricks=new MenuItem{Header="来个绝活"};menu.Items.Add(tricks);
+            add(tricks,"Hey? · 打招呼",()=>Act("wave"));
             string[] names={"举翅","飞踢","仰天长啸","唐笑","唐哭","倒立","抓鱼","飞碟","掉金币","喝咖啡","拎包下班","躲纸箱","挨揍","摸头"};
             int n=0;
             foreach(string key in antics.Concat(new[]{"smack","snuggle"})) add(tricks,names[n++],()=>Act(key));
@@ -194,6 +205,41 @@ namespace WenXinWuKui
             menu.IsOpen=true;
         }
         static double Clamp(double x,double a,double b)=>Math.Max(a,Math.Min(x,b));
+        void StopDwell(){dwell.Stop();hoverPoint=null;}
+        void CancelPending(){click.Stop();StopDwell();}
+        void BeginTap(int count){CancelPending();taps=(count-1)%3+1;}
+        void EndTap(){if(taps==3)FinishTap();else click.Start();}
+        void FinishTap()
+        {
+            click.Stop();
+            if(!hidden && !dragging && !closing)Act(taps==1?"wave":taps==2?"smack":"cry");
+        }
+        bool OnBody(Point p)
+        {
+            var bitmap=sprite.Source as BitmapSource;
+            if(bitmap==null || p.X<0 || p.Y<0 || p.X>=sprite.ActualWidth || p.Y>=sprite.ActualHeight)return false;
+            int x=(int)(p.X*bitmap.PixelWidth/sprite.ActualWidth);
+            int y=(int)(p.Y*bitmap.PixelHeight/sprite.ActualHeight);
+            var pixel=new byte[4];
+            if(bitmap.Format!=PixelFormats.Bgra32 && bitmap.Format!=PixelFormats.Pbgra32)
+                bitmap=new FormatConvertedBitmap(bitmap,PixelFormats.Bgra32,null,0);
+            bitmap.CopyPixels(new Int32Rect(x,y,1,1),pixel,4,0);
+            return pixel[3]>30;
+        }
+        void WaitForDwell(System.Drawing.Point p)
+        {
+            if(hoverPoint==p || dragging || pet.IsMouseCaptured || editing || hidden || s.Quiet ||
+               closing || Forms.Control.MouseButtons!=Forms.MouseButtons.None)return;
+            dwell.Stop();hoverPoint=p;dwell.Start();
+        }
+        void FinishDwell(bool inside)
+        {
+            if(!dwell.IsEnabled)return;
+            dwell.Stop();
+            if(inside && !dragging && !pet.IsMouseCaptured && !editing && !hidden && !s.Quiet &&
+               !closing && !(reminder && message!=null) && Forms.Control.MouseButtons==Forms.MouseButtons.None)
+                Act("howl");
+        }
         void Move(object sender,MouseEventArgs e)
         {
             var p=Forms.Cursor.Position;
@@ -208,6 +254,7 @@ namespace WenXinWuKui
                 if(s.Edge!=edge){s.Edge=edge;Draw();}
                 Layout();return;
             }
+            WaitForDwell(p);
             if(now-lastRub<1.4 || e.GetPosition(pet).Y>pet.Height*.8)return;
             if(now-lastMove>0.43){turns=direction=0;peak=p.X;}
             lastMove=now;
@@ -227,7 +274,7 @@ namespace WenXinWuKui
         }
         void Layout()
         {
-            if(hidden){pet.Hide();bar.Hide();card.Hide();return;}
+            if(hidden){CancelPending();pet.Hide();bar.Hide();card.Hide();return;}
             var a=(Forms.Screen.AllScreens.FirstOrDefault(d=>d.DeviceName==s.Screen)??Forms.Screen.PrimaryScreen).WorkingArea;
             double x=a.Left/scale,y=a.Top/scale,w=a.Width/scale,h=a.Height/scale;
             double z=s.Size, gap=s.Gap;
@@ -276,7 +323,8 @@ namespace WenXinWuKui
         {
             pose=name;began=now;
             message=notice?.Text??art.Line(name);
-            expires=now+(notice==null?3.6:7);
+            reminder=notice!=null;
+            expires=now+(reminder?7:name=="wave"?1.4:3.6);
             if(!testing && !hidden && s.Sound && !s.Quiet)art.Play(notice?.Sound??art.Poses[name][3],s.Volume);
             Draw();Layout();timer.Interval=TimeSpan.FromMilliseconds(56);
         }
@@ -364,7 +412,25 @@ namespace WenXinWuKui
                 s.Edge=edge;Draw();Layout();pet.UpdateLayout();
                 if(pet.Width!=(edge==0?s.Size:s.Size/2.0))throw new Exception("贴边宽度");
             }
-            Act("smack");Act("snuggle");s.Privacy=true;Changed();
+            BeginTap(1);EndTap();
+            if(!click.IsEnabled || message!=null)throw new Exception("单击应等待连击");
+            FinishTap();
+            if(pose!="wave" || message!="Hey?")throw new Exception("单击打招呼");
+            message=null;BeginTap(1);EndTap();BeginTap(2);
+            if(click.IsEnabled || message!=null)throw new Exception("双击取消单击");
+            EndTap();FinishTap();
+            if(pose!="smack")throw new Exception("双击挨揍");
+            BeginTap(2);EndTap();BeginTap(3);EndTap();
+            if(pose!="cry" || click.IsEnabled)throw new Exception("三击唐哭");
+            s.Quiet=false;
+            var pt=new System.Drawing.Point(100,100);
+            WaitForDwell(pt);
+            if(!dwell.IsEnabled || dwell.Interval!=TimeSpan.FromSeconds(3))throw new Exception("停留三秒");
+            StopDwell();FinishDwell(true);
+            if(pose!="cry")throw new Exception("移出取消");
+            WaitForDwell(pt);FinishDwell(true);WaitForDwell(pt);
+            if(pose!="howl" || dwell.IsEnabled)throw new Exception("长啸只响一次");
+            Act("snuggle");s.Privacy=true;Changed();
             if(earned.Text!="••••")throw new Exception("金额遮挡");
             var dlg=new SettingsDialog(s);
             dlg.Show();dlg.UpdateLayout();dlg.Close();Close();

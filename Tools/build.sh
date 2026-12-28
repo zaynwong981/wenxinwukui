@@ -10,7 +10,7 @@ swiftc -O -whole-module-optimization -swift-version 5 -target "$TARGET" -module-
 cp Resources/Info.plist "$BASE"
 cp Resources/App.icns "$BASE/Resources"
 cp Resources/Artwork/Faces.png "$BASE/Resources/Artwork/"
-for name in howl hit laugh cry giggle gaga yelp; do
+for name in hey howl hit laugh cry giggle gaga yelp; do
   cp "Resources/Voice/$name.wav" "$BASE/Resources/Voice/"
 done
 codesign --force --sign - --timestamp=none "$APP"

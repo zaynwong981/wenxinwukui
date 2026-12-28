@@ -7,11 +7,12 @@ import wave
 
 ROOT = Path(__file__).resolve().parents[1]
 EXPECTED = {
+    "hey": ["wave"],
     "howl": ["howl"],
     "hit": ["smack"],
     "laugh": ["laugh", "cheer"],
     "cry": ["cry"],
-    "giggle": ["snuggle", "espresso", "jackpot", "wave"],
+    "giggle": ["snuggle", "espresso", "jackpot"],
     "gaga": ["still", "blink", "catchFish", "waddle", "hide", "alarm"],
     "yelp": ["kick", "invert", "lift"],
 }
@@ -25,7 +26,7 @@ def check(ok, reason):
 def main(targets):
     manifest = json.loads((ROOT / "Tools/voice-sources.json").read_text(encoding="utf-8"))
     files = {row["file"] for row in manifest}
-    check(len(manifest) == 7 and files == {key + ".wav" for key in EXPECTED}, "核对七段原声文件名")
+    check(len(manifest) == 8 and files == {key + ".wav" for key in EXPECTED}, "核对八段原声文件名")
     poses = (ROOT / "Windows/Art/poses.tsv").read_text(encoding="utf-8").splitlines()
     mapping = {cols[0]: cols[3] for cols in (line.split("\t") for line in poses)}
     check(mapping == {pose: key for key, poses in EXPECTED.items() for pose in poses}, "动作与音频不匹配")
@@ -53,8 +54,8 @@ def main(targets):
             check({p.name for p in voice.glob("*.wav")} == files, "音频文件集合不一致")
             for name, clip in clips.items():
                 check((voice / name).read_bytes() == clip, "原声不一致 " + name)
-        print("七段原声逐字节一致", target.name)
-    print("通过：7 段原声、18 个动作、文件校验值、格式和时长")
+        print("八段原声逐字节一致", target.name)
+    print("通过：8 段原声、18 个动作、文件校验值、格式和时长")
 
 
 if __name__ == "__main__":

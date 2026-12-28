@@ -85,7 +85,7 @@ final class LocalAudio {
     static func category(for file:URL)->Cue? {
         let raw=file.deletingPathExtension().lastPathComponent.lowercased()
         let prefix=raw.components(separatedBy:CharacterSet(charactersIn:"-_. 0123456789")).first ?? ""
-        return Cue.allCases.first{$0.rawValue==prefix || $0.name==prefix}
+        return Cue.allCases.first{$0.rawValue==prefix || $0.name.lowercased()==prefix}
     }
     func usable(_ url:URL)->Bool {
         guard allowed.contains(url.pathExtension.lowercased()),url.isFileURL,

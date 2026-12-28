@@ -30,9 +30,10 @@ struct PetPlace:Codable,Equatable {
 }
 
 enum Cue: String, Codable, CaseIterable {
-    case howl, hit, laugh, cry, pet, kick, welcome, idle, hour, home, payday, overtime
+    case hey, howl, hit, laugh, cry, pet, kick, welcome, idle, hour, home, payday, overtime
     var name: String {
         switch self {
+        case .hey: return "Hey?"
         case .howl: return "长啸"
         case .laugh: return "唐笑"
         case .cry: return "唐哭"

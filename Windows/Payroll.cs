@@ -182,7 +182,7 @@ namespace WenXinWuKui
             if(!s.Welcomed)
             {
                 s.Welcomed=true;
-                if(!s.Quiet) list.Add(new Notice("wave","咕咕嘎嘎！你上班，我数钱！"));
+                if(!s.Quiet) list.Add(new Notice("wave","咕咕嘎嘎！你上班，我数钱！","giggle"));
             }
             if(r.PayIn==0 && (r.Clock>=Math.Min(540,s.Start)||(r.Work && r.Elapsed>=0 && r.Remaining>0 && !r.Rest)))
                 emit(r.Today+"-pay",s.Pay,new Notice("jackpot","发薪日！这班总算没白上。"));

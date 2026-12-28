@@ -74,15 +74,50 @@ import AVFoundation
         NSGraphicsContext.restoreGraphicsState()
         try save(bitmap,name)
     }
-    func singleTestGesture() {
-        func mouse(_ kind:NSEvent.EventType,_ x:Double,_ ts:Double)->NSEvent {
+    func singleTestGesture() async {
+        func mouse(_ kind:NSEvent.EventType,_ x:Double,_ ts:Double,_ count:Int=1)->NSEvent {
             let p=NSPoint(x:x*pet.bounds.width,y:pet.bounds.height*0.68)
-            return NSEvent.mouseEvent(with:kind,location:p,modifierFlags:[],timestamp:ts,windowNumber:petWindow.windowNumber,context:nil,eventNumber:1,clickCount:1,pressure:0.75)!
+            return NSEvent.mouseEvent(with:kind,location:p,modifierFlags:[],timestamp:ts,windowNumber:petWindow.windowNumber,context:nil,eventNumber:1,clickCount:count,pressure:0.75)!
         }
-        pet.mouseDown(with:mouse(.leftMouseDown,0.45,10))
-        pet.mouseUp(with:mouse(.leftMouseUp,0.45,10.12))
-        check(model.message?.cue == .hit && model.message?.pose == .smack,"click")
+        func tap(_ n:Int){
+            pet.mouseDown(with:mouse(.leftMouseDown,0.45,10+Double(n)*0.15,n))
+            pet.mouseUp(with:mouse(.leftMouseUp,0.45,10.07+Double(n)*0.15,n))
+        }
+        tap(1)
+        check(model.message==nil,"wait for double click")
+        await settle(UInt64(NSEvent.doubleClickInterval*1000)+140)
+        check(model.message?.cue == .hey && model.message?.soundKey=="hey","single click")
         clearMessages()
+        tap(1)
+        let single=pet.clickTimer
+        tap(2)
+        check(single?.isValid==false && model.message==nil,"double click cancels Hey")
+        pet.clickTimer?.fire()
+        check(model.message?.cue == .hit && model.message?.pose == .smack,"double click")
+        clearMessages()
+        pet.rest()
+        let center=pet.displayCanvas(progress:0).midX/pet.bounds.width
+        let moved=mouse(.mouseMoved,center,11)
+        pet.mousePosition={ [weak self] in self?.petWindow.convertPoint(toScreen:moved.locationInWindow) ?? .zero }
+        pet.mouseEntered(with:mouse(.mouseMoved,center-0.05,10.9))
+        let first=pet.dwellTimer
+        pet.mouseMoved(with:moved)
+        check(first?.isValid==false && pet.dwellTimer?.isValid==true,"move resets dwell")
+        check(pet.onBody(pet.convert(moved.locationInWindow,from:nil)),"pointer on body")
+        check(!pet.onBody(NSPoint(x:1,y:1)),"transparent corner")
+        await settle(2750)
+        check(model.message==nil,"no early howl")
+        await settle(450)
+        check(model.message?.cue == .howl && pet.dwellTimer==nil,"3 second dwell")
+        clearMessages()
+        pet.mouseMoved(with:moved)
+        check(pet.dwellTimer==nil,"stationary pointer cannot rearm")
+        pet.mouseMoved(with:mouse(.mouseMoved,center+0.04,11.1))
+        let waiting=pet.dwellTimer
+        pet.mouseExited(with:moved)
+        check(waiting?.isValid==false && pet.dwellTimer==nil,"exit cancels dwell")
+        pet.mousePosition={NSEvent.mouseLocation}
+        pet.rest()
         let seq=[0.28,0.35,0.61,0.72,0.53,0.32,0.34,0.49,0.61]
         for (i,x) in seq.enumerated(){pet.mouseMoved(with:mouse(.mouseMoved,x,12+Double(i)*0.044))}
         check(model.message?.cue == .pet && model.message?.pose == .snuggle,"hover rub")
@@ -92,11 +127,10 @@ import AVFoundation
         pet.mouseUp(with:mouse(.leftMouseUp,0.61,16.5))
         check(model.message?.cue == .laugh && model.message?.pose == .laugh,"two rubs, no extra click")
         clearMessages()
-        for n in 0..<3 {
-            let t=20+Double(n)*0.25
-            pet.mouseDown(with:mouse(.leftMouseDown,0.45,t))
-            pet.mouseUp(with:mouse(.leftMouseUp,0.45,t+0.1))
-        }
+        tap(1);tap(2)
+        let double=pet.clickTimer
+        tap(3)
+        check(double?.isValid==false && pet.clickTimer==nil && pet.dwellTimer==nil)
         check(model.message?.cue == .cry && model.message?.pose == .cry,"triple tap")
         clearMessages()
         pet.rest()
@@ -296,7 +330,7 @@ import AVFoundation
     }
     func checkAudio() throws {
         check(FaceSheet.shared.frames.count==6,"六种表情")
-        check(Set(Pose.allCases.map(\.effect)).count==7,"内置音效数量")
+        check(Set(Pose.allCases.map(\.effect)).count==8,"内置音效数量")
         for pose in Pose.allCases {
             let url=audio.voiceDir.appendingPathComponent(pose.effect+".wav")
             check(audio.usable(url),"audio \(pose)")
@@ -314,7 +348,7 @@ import AVFoundation
             check(clip.lastPathComponent.hasPrefix(cue.rawValue+"-"))
             check(permissions(clip)==0o600)
         }
-        check(audio.count==12)
+        check(audio.count==13)
         check(!audio.usable(store.dataURL))
         var muted=settings;muted.sound=false
         check(!audio.play(Persona.greeting(),options:muted,silentTest:true))
@@ -384,7 +418,7 @@ import AVFoundation
         try shot(petWindow,".work/qa/pet")
         pet.onHover(false)
         check(model.message==nil)
-        singleTestGesture()
+        await singleTestGesture()
         check(!model.hovering)
         perform(.hideMoney)
         check(settings.privacy && model.settings.mask)
@@ -444,7 +478,7 @@ import AVFoundation
         let c=NSMenu();menuNeedsUpdate(c)
         check(c.items.contains(where:{$0.title=="设置…"}) && c.items.contains(where:{$0.title=="退出问薪无愧"}))
         check(c.items.first(where:{$0.title=="屏幕位置"})?.submenu?.items.filter{!$0.isSeparatorItem}.count==6)
-        check(c.items.first(where:{$0.title=="来个绝活"})?.submenu?.items.filter{!$0.isSeparatorItem}.count==7)
+        check(c.items.first(where:{$0.title=="来个绝活"})?.submenu?.items.filter{!$0.isSeparatorItem}.count==8)
         try await checkEdges()
         try await checkCompact()
         let source=root.appendingPathComponent("Preview/凑凑.png")

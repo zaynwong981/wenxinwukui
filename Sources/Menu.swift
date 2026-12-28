@@ -38,6 +38,7 @@ extension PenguinApp {
         NSMenu.popUpContextMenu(menu,with:event,for:pet)
     }
     func menuNeedsUpdate(_ menu:NSMenu) {
+        pet.cancelPending()
         menu.removeAllItems()
         let r=model.report
         func item(_ title:String,_ cmd:Command,_ icon:String="",_ key:String="",_ check:Bool=false) {
@@ -75,7 +76,7 @@ extension PenguinApp {
         let random=tricks.addItem(withTitle:"随机来一个",action:#selector(fromMenu(_:)),keyEquivalent:"")
         random.target=self;random.representedObject=Command.play
         tricks.addItem(.separator())
-        let events:[(Pose,String)]=[(.howl,"咕咕嘎嘎 · 仰天长啸"),(.smack,"额啊 · 挨揍"),(.laugh,"嘻嘻 · 唐笑"),(.cry,"呜哇 · 唐哭"),(.snuggle,"摸头"),(.kick,"飞踢")]
+        let events:[(Pose,String)]=[(.wave,"Hey? · 打招呼"),(.howl,"咕咕嘎嘎 · 仰天长啸"),(.smack,"额啊 · 挨揍"),(.laugh,"嘻嘻 · 唐笑"),(.cry,"呜哇 · 唐哭"),(.snuggle,"摸头"),(.kick,"飞踢")]
         for (pose,label) in events {
             let button=tricks.addItem(withTitle:label,action:#selector(performTrick(_:)),keyEquivalent:"")
             button.target=self;button.representedObject=pose

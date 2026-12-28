@@ -8,7 +8,7 @@ final class Draft:ObservableObject {
     @Published var divisor:String
     @Published var page:Int=0
     @Published var showSalary=false
-    @Published var event:Cue = .hit
+    @Published var event:Cue = .hey
     @Published var note:String=""
     @Published var voiceCount:Int=0
     @Published var selectedVoiceCount:Int=0
@@ -368,11 +368,11 @@ struct PreferenceView:View {
 
     var voiceSamples:some View {
         HStack(spacing:7){
-            ForEach([Cue.howl,.hit,.laugh,.cry],id:\.self) {cue in
+            ForEach([Cue.hey,.howl,.hit,.laugh,.cry],id:\.self) {cue in
                 Button {
                     data.event=cue;data.hear(cue)
                 } label:{
-                    HStack(spacing:5) {
+                    HStack(spacing:3) {
                         Image(systemName:"play.fill").font(.system(size:9))
                         Text([Cue.howl:"咕咕嘎嘎",.hit:"额啊",.laugh:"唐笑",.cry:"唐哭"][cue] ?? cue.name)
                             .font(.system(size:12.4,weight:.semibold)).lineLimit(1)
@@ -420,7 +420,7 @@ struct PreferenceView:View {
                 }.font(.system(size:12,weight:.semibold)).foregroundStyle(hint)
                     .padding(.horizontal,12).frame(height:39)
                     .background(RoundedRectangle(cornerRadius:10).fill(Color.jade.opacity(0.09)))
-                description("单击挨揍，快速连点三次会哭。摸头时轻笑，连续摸两次会唐笑。右键选「来个绝活」可随时点播。")
+                description("单击听「Hey?」，双击挨揍，三击会哭。指针停在身上 3 秒会长啸。左右摸头会笑，连摸两次触发唐笑。")
                 description("静音时也可试听。导入即复制到本机，支持 WAV、MP3、M4A、CAF 和 AIFF，每段限 20 秒、12 MB。")
             }
         }

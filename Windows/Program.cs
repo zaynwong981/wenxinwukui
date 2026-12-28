@@ -89,7 +89,8 @@ namespace WenXinWuKui
             var art=new Assets();
             Check(art.Poses.Count==18,"动作数");
             var effects=art.Poses.Values.Select(a=>a[3]).Distinct().ToArray();
-            Check(effects.Length==7,"七段原声");
+            Check(effects.Length==8,"八段原声");
+            Check(art.Poses["wave"][3]=="hey" && art.Poses["smack"][3]=="hit" && art.Poses["howl"][3]=="howl","手势原声");
             foreach(string effect in effects)
             {
                 byte[] full=Assets.Pcm(effect,100),half=Assets.Pcm(effect,50),mute=Assets.Pcm(effect,0);

@@ -95,6 +95,11 @@ extension NSScreen {
             let reply=self.reaction.receive(pose,at:ProcessInfo.processInfo.systemUptime)
             self.interact(reply)
         }
+        pet.onDwell={ [weak self] in
+            guard let self,self.active,!self.moving,self.preferences==nil,!self.model.settings.quiet,
+                  self.model.message?.important != true else{return}
+            self.interact(.howl)
+        }
         pet.onContext={ [weak self] e in self?.context(e) }
         pet.onDetails={ [weak self] in self?.perform(.showDetail) }
         pet.onMove={ [weak self] p,pointer,done in self?.move(to:p,pointer:pointer,finished:done) }
